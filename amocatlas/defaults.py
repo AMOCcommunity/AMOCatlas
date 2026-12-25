@@ -4,6 +4,8 @@ This module contains default values, mappings, and configurations used throughou
 the AMOCatlas standardization process.
 """
 
+from ._deprecated import renamed_getattr
+
 # Canonical order of global attributes for dataset metadata
 # Extracted from OG1.0 spec "## Global attributes"
 GLOBAL_ATTR_ORDER = [
@@ -159,7 +161,7 @@ INSTITUTION_CORRECTIONS = {
 }
 
 # Platform vocabulary normalization
-PLATFORM_NORMALIZATIONS = {
+PLATFORM_VOCABULARIES = {
     "platform": (
         {"Mooring array": "mooring"},
         "https://vocab.nerc.ac.uk/collection/L06/",
@@ -295,3 +297,6 @@ PREFERRED_UNITS = {
     "time_minute": "min",
     "time_hour": "hr",
 }
+
+
+__getattr__ = renamed_getattr(__name__)  # old names, each warns

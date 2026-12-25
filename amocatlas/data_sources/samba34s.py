@@ -13,7 +13,7 @@ import xarray as xr
 from amocatlas import logger, utilities
 from amocatlas.logger import log_debug, log_error, log_info, log_warning
 from amocatlas.reader_utils import ReaderUtils
-from amocatlas.utilities import apply_defaults, sanitize_variable_name
+from amocatlas.utilities import apply_defaults, canonical_variable_name
 
 log = logger.log  # Use the global logger
 
@@ -147,7 +147,7 @@ def read_samba(
             # Sanitize column names to create valid Python identifiers
             # This handles cases like "Total MOC anomaly (relative to record-length average of 14.7 Sv)"
             sanitized_column_names = [
-                sanitize_variable_name(name) for name in column_names
+                canonical_variable_name(name) for name in column_names
             ]
             df.columns = sanitized_column_names
 

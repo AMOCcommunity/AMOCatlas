@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://amoccommunity.github.io/amocatlas/array_schema.json",
   "title": "AMOCatlas array metadata YAML",
-  "description": "Schema for amocatlas/metadata/<array>.yml files. Closed key sets (additionalProperties:false) catch typos and unmapped keys. Allowed metadata keys are the union of defaults.GLOBAL_ATTR_ORDER, the recognised METADATA_KEY_MAPPINGS aliases and their targets, and a few processing directives; test_metadata_schema.py asserts this stays in sync with defaults.py. Any '<field>_overwrite' key is allowed.",
+  "description": "Schema for amocatlas/metadata/<array>.yml files. Closed key sets (additionalProperties:false) catch typos and unmapped keys. Allowed metadata keys are the union of defaults.GLOBAL_ATTR_ORDER, the recognized METADATA_KEY_MAPPINGS aliases and their targets, and a few processing directives; test_metadata_schema.py asserts this stays in sync with defaults.py. Any '<field>_overwrite' key is allowed.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -110,7 +110,7 @@
           "type": "array"
         },
         "report_plot_variable": {
-          "description": "Standardised variable name to feature in the generated report figure, overriding the report's auto-selection heuristic. Report directive; not a CF/ACDD attribute.",
+          "description": "Standardized variable name to feature in the generated report figure, overriding the report's auto-selection heuristic. Report directive; not a CF/ACDD attribute.",
           "type": "string"
         },
         "rtqc_method": true,

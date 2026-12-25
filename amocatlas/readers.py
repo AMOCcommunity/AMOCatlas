@@ -125,7 +125,7 @@ def load_sample_dataset(array_name: str = "rapid") -> xr.Dataset:
     Raises
     ------
     ValueError
-        If the array_name is not recognised.
+        If the array_name is not recognized.
 
     """
     warnings.warn(
@@ -235,12 +235,12 @@ def load_dataset(
     )
 
     log_info(f"Successfully loaded {len(datasets)} dataset(s) for array: {array_name}")
-    _summarise_datasets(datasets, array_name)
+    _print_summary(datasets, array_name)
 
     return datasets
 
 
-def _summarise_datasets(datasets: list, array_name: str) -> None:
+def _print_summary(datasets: list, array_name: str) -> None:
     """Print and log a summary of loaded datasets."""
     summary_lines = []
     summary_lines.append(f"Summary for array '{array_name}':")

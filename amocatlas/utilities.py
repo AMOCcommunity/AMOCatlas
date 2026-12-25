@@ -27,6 +27,7 @@ import xarray as xr
 import yaml
 
 from amocatlas import logger
+from amocatlas._deprecated import renamed_getattr
 from amocatlas.logger import log_debug
 
 log = logger.log
@@ -144,7 +145,7 @@ def apply_defaults(default_source: str, default_files: list[str]) -> Callable:
     return decorator
 
 
-def normalize_whitespace(attrs: dict) -> dict:
+def collapse_whitespace(attrs: dict) -> dict:
     """Replace non-breaking & other unusual whitespace in every string attr value
     with a normal ASCII space, and collapse runs of whitespace down to one space.
     """
@@ -380,7 +381,7 @@ def _validate_dims(ds: xr.Dataset) -> None:
         raise ValueError(f"Dimension name '{dim_name}' is not 'TIME' or 'time'.")
 
 
-def sanitize_variable_name(name: str) -> str:
+def canonical_variable_name(name: str) -> str:
     """Sanitize variable names to create valid Python identifiers.
 
     Replaces illegal Python identifier characters (spaces, parentheses, periods,
@@ -398,9 +399,9 @@ def sanitize_variable_name(name: str) -> str:
 
     Examples
     --------
-    >>> sanitize_variable_name("Total MOC anomaly (relative to record-length average of 14.7 Sv)")
+    >>> canonical_variable_name("Total MOC anomaly (relative to record-length average of 14.7 Sv)")
     'Total_MOC_anomaly__relative_to_record_length_average_of_14_7_Sv'
-    >>> sanitize_variable_name("Upper-cell volume transport anomaly")
+    >>> canonical_variable_name("Upper-cell volume transport anomaly")
     'Upper_cell_volume_transport_anomaly'
 
     """
@@ -833,7 +834,7 @@ def get_standard_unit_mappings() -> dict[str, str]:
     }
 
 
-def standardize_dataset_units(
+def to_standard_units(
     ds: xr.Dataset, mapping: dict[str, str] | None = None, log_changes: bool = True
 ) -> xr.Dataset:
     """Standardize units throughout a dataset using the unit mapping rules.
@@ -855,12 +856,11 @@ def standardize_dataset_units(
     Notes
     -----
     This function applies unit standardization to all variables and coordinates
-    in the dataset. It's designed to be the central unit standardization
-    function for AMOCatlas, replacing the simpler standardize_units function.
+    in the dataset.
 
     Examples
     --------
-    >>> ds_std = standardize_dataset_units(ds)
+    >>> ds_std = to_standard_units(ds)
     >>> # Check if Sv was converted to sverdrup
     >>> print(ds_std['transport'].attrs['units'])  # "sverdrup"
 
@@ -944,42 +944,6 @@ def standardize_dataset_units(
         )
 
     return ds
-
-
-def apply_unit_standardization_after_metadata(ds: xr.Dataset) -> xr.Dataset:
-    """Apply unit standardization with high priority to override YAML metadata.
-
-    This function is designed to be called after metadata enrichment to ensure
-    that standardized units take precedence over any units specified in YAML
-    metadata files.
-
-    Parameters
-    ----------
-    ds : xr.Dataset
-        Dataset that may have had units overwritten by metadata processing.
-
-    Returns
-    -------
-    xr.Dataset
-        Dataset with units re-standardized.
-
-    Notes
-    -----
-    This addresses the issue where YAML metadata files contain "Sv" units
-    that override the standardized "sverdrup" units. This function should
-    be called as the final step in standardization.
-
-    Examples
-    --------
-    >>> # In standardization pipeline
-    >>> ds = apply_metadata_from_yaml(ds)  # This might set units: Sv
-    >>> ds = apply_unit_standardization_after_metadata(ds)  # This fixes it
-
-    """
-    from .logger import log_info
-
-    log_info("Applying final unit standardization to override any metadata conflicts")
-    return standardize_dataset_units(ds, log_changes=True)
 
 
 def mask_invalid_values(ds: xr.Dataset) -> xr.Dataset:
@@ -1068,3 +1032,6 @@ def mask_invalid_values(ds: xr.Dataset) -> xr.Dataset:
         )
 
     return ds
+
+
+__getattr__ = renamed_getattr(__name__)  # old names, each warns

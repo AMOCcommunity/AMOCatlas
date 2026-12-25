@@ -52,9 +52,9 @@ def _drop_gamma_bounds(ds: xr.Dataset, source_file: str = None) -> xr.Dataset:
     """Drop the neutral-density bin-bound arrays from the SCOTIA diagnostics.
 
     The file carries ``gamma_n_lower``/``gamma_n_upper`` (the lower/upper edges of each
-    neutral-density bin) alongside the bin centres ``gamma_n_bin``. Rather than risk a
+    neutral-density bin) alongside the bin centers ``gamma_n_bin``. Rather than risk a
     dangling CF ``bounds`` reference surviving the downstream rename, v1 serves only the
-    bin centres; the drop is logged, not silent, and the bounds can be reconstructed from
+    bin centers; the drop is logged, not silent, and the bounds can be reconstructed from
     the source if needed.
 
     Parameters
@@ -75,7 +75,7 @@ def _drop_gamma_bounds(ds: xr.Dataset, source_file: str = None) -> xr.Dataset:
     if present:
         ds = ds.drop_vars(present)
         log_info(
-            "Dropped SCOTIA neutral-density bin-bound arrays %s%s; serving bin centres only",
+            "Dropped SCOTIA neutral-density bin-bound arrays %s%s; serving bin centers only",
             present,
             file_context,
         )

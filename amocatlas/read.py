@@ -37,7 +37,8 @@ from pathlib import Path
 import xarray as xr
 
 # Import standardization functions
-from . import standardise
+from . import standard
+from ._deprecated import renamed_getattr
 
 # Import all the individual readers from the data_sources package
 from .data_sources import (
@@ -86,7 +87,7 @@ from .data_sources.wh41n import WH41N_DEFAULT_FILES
 from .data_sources.zheng2024 import ZHENG2024_DEFAULT_FILES
 
 # Supported datasource IDs for standardization
-SUPPORTED_STANDARDIZATION = {
+STANDARD_DATASOURCES = {
     "rapid26n",
     "move16n",
     "osnap55n",
@@ -240,8 +241,6 @@ def _create_array_function(
         Whether this reader supports the version parameter
     available_files : list of str, optional
         List of available files for this array
-    standardize_func : callable, optional
-        Standardization function to apply (e.g., standardise.standardise_rapid)
 
     Returns
     -------
@@ -314,8 +313,8 @@ def _create_array_function(
                     # Get datasource_id from dataset metadata
                     datasource_id = ds.attrs.get("processing_datasource")
 
-                    if datasource_id and datasource_id in SUPPORTED_STANDARDIZATION:
-                        # Get file name for standardization (needed by standardize functions)
+                    if datasource_id and datasource_id in STANDARD_DATASOURCES:
+                        # Get file name for standardization (needed by to_standard)
                         if isinstance(file_list, list) and i < len(file_list):
                             file_name = file_list[i]
                         elif isinstance(file_list, str):
@@ -326,7 +325,7 @@ def _create_array_function(
                                 "source_file", f"{array_name.lower()}_data.nc"
                             )
 
-                        standardized_ds = standardise.standardise_data(ds, file_name)
+                        standardized_ds = standard.to_standard(ds, file_name)
                         standardized_datasets.append(standardized_ds)
                     else:
                         # No standardization available, keep raw data
@@ -504,3 +503,6 @@ __all__ = [
     "ovide",
     "scotia",
 ]
+
+
+__getattr__ = renamed_getattr(__name__)  # old names, each warns

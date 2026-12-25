@@ -407,7 +407,7 @@ def enrich_contributors(
             # Prefer the registry id_url only when it is a real ORCID, so a genuine
             # incoming ORCID is never overwritten by a non-ORCID placeholder (some
             # registry entries hold a personal or lab webpage). Precedence: a registry
-            # ORCID standardises the id; otherwise keep an incoming ORCID; otherwise
+            # ORCID standardizes the id; otherwise keep an incoming ORCID; otherwise
             # fall back to whatever the registry provides.
             registry_id = contributor_info.get("id_url", "")
             existing_id = (contributor.get("id") or "").strip()

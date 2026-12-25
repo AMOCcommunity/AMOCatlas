@@ -8,7 +8,7 @@ For example:
 - On push (when a pull request is merged onto the upstream main), the action `docs_deploy.yml` is triggered.
 - When a release is generated on Github, the action `pypi.yml` is triggered.
 
-The basic behaviour is explained in the template repository that this project was built on at [http://github.com/eleanorfrajka/template-project/](http://github.com/eleanorfrajka/template-project) or in the docs at [https://eleanorfrajka.github.io/template-project/github.html](https://eleanorfrajka.github.io/template-project/github.html).
+The basic behavior is explained in the template repository that this project was built on at [http://github.com/eleanorfrajka/template-project/](http://github.com/eleanorfrajka/template-project) or in the docs at [https://eleanorfrajka.github.io/template-project/github.html](https://eleanorfrajka.github.io/template-project/github.html).
 
 
 ## This project's Actions
@@ -165,4 +165,4 @@ This step assigns the tag and then pushes it to the upstream main.  Go onto Gith
 
 This last step will now trigger the GitHub action, `.github/workflows/pypi.yml` which will build the distribution and send it to pypi.org.  You should see this show up at [https://pypi.org/project/amocatlas/](https://pypi.org/project/amocatlas/).
 
-**Note:** Unexplained behaviour may occur (e.g., you get a `dev0` appended to the release on pypi) if you are not at the tip of main (i.e. there are uncommitted changes), or you haven't included `amocatlas/_version.py` in your `.gitignore`, in which case the action itself generates a change in the repository which is then interpreted as an uncommitted change.
+**Note:** Unexplained behavior may occur (e.g., you get a `dev0` appended to the release on pypi) if you are not at the tip of main (i.e. there are uncommitted changes), or you haven't included `amocatlas/_version.py` in your `.gitignore`, in which case the action itself generates a change in the repository which is then interpreted as an uncommitted change.

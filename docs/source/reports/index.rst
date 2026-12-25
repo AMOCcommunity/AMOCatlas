@@ -77,7 +77,7 @@ Reports can also be generated programmatically::
     rst_report = report.generate_dataset_report("rapid", transport_only=True)
     
     # Analyze dataset for programmatic access
-    analysis = report.analyze_dataset("rapid", transport_only=True)
+    analysis = report.dataset_report("rapid", transport_only=True)
     print(f"Dataset has {analysis.statistics['total_variables']} variables")
 
 This ensures the documentation always reflects the current state of the data and

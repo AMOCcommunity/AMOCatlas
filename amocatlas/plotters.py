@@ -14,7 +14,7 @@ from pandas.io.formats.style import Styler
 def _vlabel(label: str, width: int = 24) -> str:
     """Word-wrap a long variable label for a plot axis.
 
-    Standardised ``long_name`` values (e.g. "meridional overturning transport anomaly,
+    Standardized ``long_name`` values (e.g. "meridional overturning transport anomaly,
     western-boundary bottom-pressure contribution") overflow a y-axis. This breaks the label
     onto multiple lines at word boundaries so it fits, without splitting words. Short labels
     are returned unchanged.

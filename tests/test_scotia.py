@@ -2,7 +2,7 @@
 
 The fast tests check registration and metadata validity without network. The integration
 test downloads the diagnostics file and verifies the neutral-density coordinate, variable
-naming and CF-case attributes after standardisation.
+naming and CF-case attributes after standardization.
 """
 
 import numpy as np
@@ -50,7 +50,7 @@ def test_scotia_neutral_density_diagnostics():
     assert str(ds["TIME"].values[0])[:7] == "2004-01"
     assert str(ds["TIME"].values[-1])[:7] == "2024-06"
 
-    # The bin-bound arrays are dropped in v1; only the bin centres are served.
+    # The bin-bound arrays are dropped in v1; only the bin centers are served.
     assert "gamma_n_lower" not in ds.variables
     assert "gamma_n_upper" not in ds.variables
 

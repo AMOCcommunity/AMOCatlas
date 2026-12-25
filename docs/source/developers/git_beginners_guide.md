@@ -6,7 +6,7 @@ The instructions below assume that you would like to contribute to https://githu
 
 ## Forking & branching someone else's repository
 
-Suppose the original repository is located at: https://github.com/AMOCcommunity/amocatlas, and you would like to contribute to it.  This repository located on the web at http://github.com/AMOCcommunity is the **upstream main** and is "owned" by the organisation "AMOCcommunity", at https://github.com/AMOCcommunity.
+Suppose the original repository is located at: https://github.com/AMOCcommunity/amocatlas, and you would like to contribute to it.  This repository located on the web at http://github.com/AMOCcommunity is the **upstream main** and is "owned" by the organization "AMOCcommunity", at https://github.com/AMOCcommunity.
 
 When you first work with a shared repository, you will want to:
 
@@ -27,7 +27,7 @@ For the way we recommend to work, the only thing you will do in your **forked ma
 This is your **local repository** of your github repository.
 
 > **Tip**
-> If you use a cloud backup service, do *not* put this in a folder that is synced with the cloud. This is because the online backups via a cloud service will need to keep copying files back and forth when you switch branches (which replaces the files in your active directory with the versions from each branch), and depending on timing, the synchronisation could cause errors or duplication.  Additionally, using git negates much of the need for cloud backups as local commits *and* pushes to the online git repository provides backups by design.
+> If you use a cloud backup service, do *not* put this in a folder that is synced with the cloud. This is because the online backups via a cloud service will need to keep copying files back and forth when you switch branches (which replaces the files in your active directory with the versions from each branch), and depending on timing, the synchronization could cause errors or duplication.  Additionally, using git negates much of the need for cloud backups as local commits *and* pushes to the online git repository provides backups by design.
 
 ### 3. Find the clone on your computer
 
@@ -66,14 +66,14 @@ This new **feature branch** will now be up-to-date with the latest changes withi
 
 **In VS Code**, to commit the change, you will navigate to the "source explorer" in the left hand bar, and add a commit message (text box above the blue "Commit" button).  This should be short and informative, explaining in present tense what the commit does.
 
-> **Optional (recommended):** Add a short code at the beginning of the commit message (one word) to help categorise what the commit is doing.  See [https://dev.to/ashishxcode/mastering-the-art-of-writing-effective-github-commit-messages-5d2p](https://dev.to/ashishxcode/mastering-the-art-of-writing-effective-github-commit-messages-5d2p).
+> **Optional (recommended):** Add a short code at the beginning of the commit message (one word) to help categorize what the commit is doing.  See [https://dev.to/ashishxcode/mastering-the-art-of-writing-effective-github-commit-messages-5d2p](https://dev.to/ashishxcode/mastering-the-art-of-writing-effective-github-commit-messages-5d2p).
 
 > Options include things like:
 
 > - `feat: <extra text explaining more detail>` when you're adding a new feature or functionality
 > - `fix: <extra text explaining more detail>` when you're committing a fix for a specific problem or issue
 > - `style:` when you're making changes to style or formatting but not functionality (user should experience no change)
-> - `refactor:` changes to the code that improve structure or organisation, but don't add features or fix bugs
+> - `refactor:` changes to the code that improve structure or organization, but don't add features or fix bugs
 > - `test:` when you're adding or updating tests for the code
 > - `chore:` updating changes to the build process or other tasks not directly related to the code (e.g., GitHub workflows)
 > - `perf:` Changes to improve code performance, e.g. speed

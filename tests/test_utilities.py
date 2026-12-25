@@ -208,7 +208,7 @@ def test_normalize_whitespace() -> None:
         "normal_attr": "normal_value",
     }
 
-    result = utilities.normalize_whitespace(attrs)
+    result = utilities.collapse_whitespace(attrs)
 
     assert result["description"] == "This has multiple spaces"
     assert result["comment"] == "Line1 Line2 Line4"
@@ -467,7 +467,7 @@ class TestNewUtilityFunctions:
         assert result["temp"].values[2] == 10.0  # Above valid_min
 
     def test_standardize_dataset_units(self):
-        """Test standardize_dataset_units function."""
+        """Test to_standard_units function."""
         # Create test dataset with various units to standardize
         ds = xr.Dataset(
             {
@@ -480,7 +480,7 @@ class TestNewUtilityFunctions:
             coords={"time": pd.date_range("2020-01-01", periods=2)},
         )
 
-        result = utilities.standardize_dataset_units(ds, log_changes=False)
+        result = utilities.to_standard_units(ds, log_changes=False)
 
         # Check that units are standardized according to defaults.PREFERRED_UNITS
         from amocatlas import defaults
@@ -500,11 +500,11 @@ class TestNewUtilityFunctions:
         assert result["transport"].values.tolist() == [15.0, 20.0]
 
     def test_standardize_dataset_units_custom_mapping(self):
-        """Test standardize_dataset_units with custom mapping."""
+        """Test to_standard_units with custom mapping."""
         ds = xr.Dataset({"test_var": (["x"], [1, 2], {"units": "custom_unit"})})
 
         custom_mapping = {"custom_unit": "standard_unit"}
-        result = utilities.standardize_dataset_units(
+        result = utilities.to_standard_units(
             ds, mapping=custom_mapping, log_changes=False
         )
 
@@ -515,7 +515,7 @@ class TestNewUtilityFunctions:
         ds = xr.Dataset({"temp": (["x"], [20], {"units": "degree_celsius"})})
 
         # This should not raise an error (testing logging functionality)
-        result = utilities.standardize_dataset_units(ds, log_changes=True)
+        result = utilities.to_standard_units(ds, log_changes=True)
         from amocatlas import defaults
 
         assert result["temp"].attrs["units"] == defaults.PREFERRED_UNITS["temp"]
@@ -539,7 +539,7 @@ class TestNewUtilityFunctions:
             coords={"time": pd.date_range("2020-01-01", periods=2)},
         )
 
-        result = utilities.standardize_dataset_units(ds, log_changes=False)
+        result = utilities.to_standard_units(ds, log_changes=False)
 
         # Units should be updated
         from amocatlas import defaults
@@ -579,7 +579,7 @@ def test_safe_update_attrs_edge_cases() -> None:
 
 
 def test_normalize_whitespace_edge_cases() -> None:
-    """Test edge cases for normalize_whitespace."""
+    """Test edge cases for collapse_whitespace."""
     # Test with non-string values
     attrs = {
         "string_val": "normal text",
@@ -588,7 +588,7 @@ def test_normalize_whitespace_edge_cases() -> None:
         "none_val": None,
     }
 
-    result = utilities.normalize_whitespace(attrs)
+    result = utilities.collapse_whitespace(attrs)
     assert result["string_val"] == "normal text"
     assert result["int_val"] == 42  # Should remain unchanged
     assert result["float_val"] == 3.14

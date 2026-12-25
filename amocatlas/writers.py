@@ -53,7 +53,7 @@ def save_dataset(ds: xr.Dataset, output_file: str = "../test.nc") -> bool:
     ds_copy = ds.copy()
 
     # Sanitize attributes for netCDF serialization. NETCDF4_CLASSIC does not support
-    # NC_STRING attributes, so values that would serialise as one are converted to a single
+    # NC_STRING attributes, so values that would serialize as one are converted to a single
     # string up front: None -> ""; dicts (e.g. applied_variable_mapping) and lists/tuples
     # that contain strings (e.g. variables_to_remove) are JSON-encoded. Numeric lists are
     # left as-is (they write as a valid numeric array attribute).

@@ -57,14 +57,14 @@ Please read the two short sections on licensing and credit before opening a pull
 
 ### Licensing of Contributions
 
-amocatlas is MIT licensed (see `LICENSE`), and contributions are accepted **under the same licence** — what GitHub calls "inbound = outbound". By opening a pull request you confirm that:
+amocatlas is MIT licensed (see `LICENSE`), and contributions are accepted **under the same license** — what GitHub calls "inbound = outbound". By opening a pull request you confirm that:
 
 1. you wrote the contribution, or you otherwise have the right to submit it; and
-2. you agree to license it to the project under the MIT licence.
+2. you agree to license it to the project under the MIT license.
 
 This does not transfer your copyright, which remains yours.
 
-**If your contribution contains code or data from somewhere else** — another repository, a paper's supplementary material, a Stack Overflow answer, a colleague's script, or generated output you did not review line by line — say so in the pull request and name the source and its licence. This is the single most useful thing you can tell a reviewer. Code from an unlicensed or incompatibly-licensed source cannot be merged until that is resolved, so flagging it early avoids wasted work.
+**If your contribution contains code or data from somewhere else** — another repository, a paper's supplementary material, a Stack Overflow answer, a colleague's script, or generated output you did not review line by line — say so in the pull request and name the source and its license. This is the single most useful thing you can tell a reviewer. Code from an unlicensed or incompatibly-licensed source cannot be merged until that is resolved, so flagging it early avoids wasted work.
 
 ### Credit and Authorship
 
@@ -144,19 +144,19 @@ Enhancement suggestions are tracked as [GitHub issues](https://github.com/AMOCco
 
 Getting started adding your own functionality.
 
-#### amocatlas organisation
+#### amocatlas organization
 
-Code is organised into files within `amocatlas/*.py` and demonstrated in jupyter notebooks in `notebooks/*.ipynb`.  The *.py* files include mostly functions (with their necessary packages imported) while the notebooks call these functions and display the plots generated.
+Code is organized into files within `amocatlas/*.py` and demonstrated in jupyter notebooks in `notebooks/*.ipynb`.  The *.py* files include mostly functions (with their necessary packages imported) while the notebooks call these functions and display the plots generated.
 
-The *.py* files are separated into broad categories of readers (to load datesets), plotters (to plot or show data), standardise (to apply some common formatting or metadata), tools and utilities.  If you'd like to add a function to calculate something and then to plot the result of the calculation, then you would write a function in `tools.py` to do the calculation, and the plotting function in `plotters.py`.  There are a couple exceptions: if it's a *very* simple calculation (mean, median, difference between two quantities), then you might include this calculation within the plotting function.  Or if the calculation is more complicated but easily displayed with an existing function, then you might have a calculation function `tools.calc_foo_bar()` and then use an existing plotting function to display it.
+The *.py* files are separated into broad categories of readers (to load datesets), plotters (to plot or show data), standard (to apply some common formatting or metadata), tools and utilities.  If you'd like to add a function to calculate something and then to plot the result of the calculation, then you would write a function in `tools.py` to do the calculation, and the plotting function in `plotters.py`.  There are a couple exceptions: if it's a *very* simple calculation (mean, median, difference between two quantities), then you might include this calculation within the plotting function.  Or if the calculation is more complicated but easily displayed with an existing function, then you might have a calculation function `tools.calc_foo_bar()` and then use an existing plotting function to display it.
 
 #### Best practices for new functions
 
-- Once you've added a function, you can test it against one of the sample datasets in `notebooks/demo.ipynb`. Does it have the same behaviour on those sample datasets as you expect?
+- Once you've added a function, you can test it against one of the sample datasets in `notebooks/demo.ipynb`. Does it have the same behavior on those sample datasets as you expect?
 - Have you followed the conventions for naming your function? Generally, function names should be short, agnostic about the array data used, and understandable to Person X. We also loosely follow naming conventions to help the new user understand what a function might do (e.g., plotting functions in `plotter.py` typically start with the name `plot_blahblah()` while calculations are `calc_blahblah()` and calculations with special outputs are `compute_blahblah()`. Functions not intended for use by the end user (e.g. sub-calculations) should be added to `utilities.py`
 - Unless otherwise required, we suggest to pass an xarray dataset (as you get from loading an array dataset) as the input. There are some parameters that can be additionally passed to carry out subsets on the data or select the variable of interest.
 - Did you write a docstring? We use the [numpy standard for docstings](https://numpydoc.readthedocs.io/en/latest/format.html#docstring-standard). We also suggest including your name or GitHub handle under the original author heading. Look at some existing docstrings in `amocatlas` if you are unsure of the format.
-- There are also some basic error checking behaviours you should consider including. If you're plotting a particular variable, use the `amocatlas.utilities._check_necessary_variables()` function to check whether or not the required variables are within the dataset passed to the function.
+- There are also some basic error checking behaviors you should consider including. If you're plotting a particular variable, use the `amocatlas.utilities._check_necessary_variables()` function to check whether or not the required variables are within the dataset passed to the function.
 - For plotting functions on a single axis, you should include as optional inputs the `fig` and `ax`, and return the same, to enable their usage within multi-axes plots. For plotting functions with multiple or interrelated axes, perhaps fig and ax shouldn't be included as inputs, but can be provided as outputs for the user to make onward edits.
 - For plotting, keep figures visually consistent with the existing ones: reuse the line widths, figure sizes, and font sizes already used in `plotters.py` rather than introducing new magic values scattered through the code.
 - Each new function should have a corresponding test, feel free to ask if you're not sure how to write a test!

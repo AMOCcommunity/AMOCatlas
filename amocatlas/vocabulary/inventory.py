@@ -1,8 +1,8 @@
-"""Scan the per-array metadata YAMLs and inventory every standardised variable.
+"""Scan the per-array metadata YAMLs and inventory every standardized variable.
 
 The metadata YAMLs under ``amocatlas/metadata/`` are the ground truth for what
 AMOCatlas actually serves: each ``files.<file>.variable_mapping`` maps a provider
-variable name to a standardised short name, and ``original_variable_metadata`` carries
+variable name to a standardized short name, and ``original_variable_metadata`` carries
 the verified ``standard_name``/``units``/``long_name`` for that provider variable.
 
 This module gathers those into a per-short-name inventory so the vocabulary can be
@@ -18,6 +18,8 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .._deprecated import renamed_getattr
 
 HERE = Path(__file__).resolve().parent
 METADATA_DIR = HERE.parent / "metadata"
@@ -39,7 +41,7 @@ _NON_ARRAY = {
 
 @dataclass
 class Occurrence:
-    """One appearance of a standardised short name in a source file."""
+    """One appearance of a standardized short name in a source file."""
 
     array: str
     source_file: str
@@ -52,7 +54,7 @@ class Occurrence:
 
 @dataclass
 class ShortName:
-    """All occurrences of one standardised short name across arrays."""
+    """All occurrences of one standardized short name across arrays."""
 
     name: str
     occurrences: list[Occurrence] = field(default_factory=list)
@@ -91,7 +93,7 @@ def build_inventory(metadata_dir: Path = METADATA_DIR) -> dict[str, ShortName]:
     """Return {short_name: ShortName} across all per-array metadata YAMLs."""
     import yaml
 
-    from ..utilities import sanitize_variable_name
+    from ..utilities import canonical_variable_name
 
     result: dict[str, ShortName] = {}
 
@@ -113,7 +115,7 @@ def build_inventory(metadata_dir: Path = METADATA_DIR) -> dict[str, ShortName]:
                 # the sanitised key when the raw one misses.
                 meta = ovm.get(original_name)
                 if meta is None:
-                    meta = ovm.get(sanitize_variable_name(original_name))
+                    meta = ovm.get(canonical_variable_name(original_name))
                 meta = meta or {}
                 occ = Occurrence(
                     array=array,
@@ -129,9 +131,9 @@ def build_inventory(metadata_dir: Path = METADATA_DIR) -> dict[str, ShortName]:
     return dict(sorted(result.items()))
 
 
-def summarize(inventory: dict[str, ShortName]) -> str:
+def inventory_text(inventory: dict[str, ShortName]) -> str:
     """Human-readable summary: names, their standard_names/units, and conflicts."""
-    lines = [f"{len(inventory)} standardised short names across the arrays.", ""]
+    lines = [f"{len(inventory)} standardized short names across the arrays.", ""]
     conflicts = [n for n in inventory.values() if n.has_conflict]
     lines.append(f"{len(conflicts)} served with conflicting standard_name or units:")
     for sn in conflicts:
@@ -176,7 +178,7 @@ def seed_draft(
 ) -> dict:
     """Return an amocvocab draft seeded from the served-name inventory.
 
-    Every standardised short name (except ``_ERR``/``_QC`` variants) becomes a draft entry.
+    Every standardized short name (except ``_ERR``/``_QC`` variants) becomes a draft entry.
     Names already in ``amocvocab.yml`` are seeded ``published`` (they live there, not here);
     the rest ``unreviewed``. The ``served_by``/``observed`` fields are refreshed from the
     inventory on every call; hand-edited ``review_status``/``notes``/``entry`` on existing
@@ -242,6 +244,9 @@ def seed_draft_file(
     return len(draft["quantities"])
 
 
+__getattr__ = renamed_getattr(__name__)  # old names, each warns
+
+
 if __name__ == "__main__":
     import sys
 
@@ -249,4 +254,4 @@ if __name__ == "__main__":
         n = seed_draft_file()
         print(f"seeded {n} quantities into {DEFAULT_DRAFT}")
     else:
-        print(summarize(build_inventory()))
+        print(inventory_text(build_inventory()))

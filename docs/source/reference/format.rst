@@ -27,7 +27,7 @@ which the manual handles separately in **section 4.2** ("Data products from Ocea
 deliberately loosely. AMOCatlas therefore conforms to section 4.2, and the section-2 deployment
 requirements do not apply.
 
-Section 4.2 recognises three kinds of higher-level file, and AMOCatlas's holdings are entirely these:
+Section 4.2 recognizes three kinds of higher-level file, and AMOCatlas's holdings are entirely these:
 
 .. list-table::
    :header-rows: 1
@@ -73,7 +73,7 @@ AMOCatlas follows the OceanSITES section 4.2.2 higher-level naming convention::
   instruction: *"if all data are from one deployment of one platform, the platform and deployment
   code should be used. Else, move down the sequence terms until one is found that is unique and
   appropriate for all data in the file."* For AMOCatlas an **array or network** code is the right
-  choice — e.g. ``RAPID26N``, ``OSNAP``, ``MOVE16N``. This is the documented behaviour for
+  choice — e.g. ``RAPID26N``, ``OSNAP``, ``MOVE16N``. This is the documented behavior for
   multi-platform data, not a deviation, and there is no ``site_code`` requirement on a section-4.2
   file.
 - ``StartEndCode`` — the time span, e.g. ``20040402-20240327``.
@@ -177,7 +177,7 @@ Units follow UDUNITS-2 so that they parse and convert. Preferred units:
      - ``m``
      - Positive downward.
 
-The unit string is lowercase ``sverdrup``. This is the form UDUNITS-2 recognises (it defines
+The unit string is lowercase ``sverdrup``. This is the form UDUNITS-2 recognizes (it defines
 ``sverdrup`` = ``1e6 m3 s-1``; the capitalised ``Sverdrup`` does **not** parse), and it follows the
 UDUNITS convention that spelled-out unit names are lowercase while only person-derived symbols are
 capitalised. The name "Sverdrup" (after Harald Sverdrup) is still capitalised in prose.

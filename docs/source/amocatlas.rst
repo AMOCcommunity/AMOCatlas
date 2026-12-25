@@ -10,7 +10,7 @@
    plotters
    writers
    tools
-   standardise
+   standard
    utilities
 
 Load and process transport estimates from major AMOC observing arrays. Each module's full
