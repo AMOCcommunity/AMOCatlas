@@ -1,7 +1,6 @@
 """Tests for amocatlas.logger module."""
 
 import logging
-import os
 import tempfile
 from pathlib import Path
 
@@ -209,29 +208,28 @@ def test_log_with_different_levels() -> None:
         logger.log.removeHandler(handler)
 
 
-def test_logger_output_directory_creation() -> None:
+def test_logger_output_directory_creation(tmp_path: Path) -> None:
     """Test that logger creates output directory if it doesn't exist."""
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        logger.enable_logging()
+    logger.enable_logging()
+    logger.log.handlers.clear()
+
+    # Use a nested directory that doesn't exist
+    nested_dir = tmp_path / "nested" / "logs"
+
+    try:
+        logger.setup_logger("test_array", output_dir=nested_dir)
+
+        # Directory should have been created
+        assert nested_dir.exists()
+        assert nested_dir.is_dir()
+
+    finally:
+        # Clean up handlers properly
+        for handler in logger.log.handlers[:]:
+            if hasattr(handler, "close"):
+                handler.close()
+            logger.log.removeHandler(handler)
         logger.log.handlers.clear()
-
-        # Use a nested directory that doesn't exist
-        nested_dir = os.path.join(tmp_dir, "nested", "logs")
-
-        try:
-            logger.setup_logger("test_array", output_dir=nested_dir)
-
-            # Directory should have been created
-            assert Path(nested_dir).exists()
-            assert Path(nested_dir).is_dir()
-
-        finally:
-            # Clean up handlers properly
-            for handler in logger.log.handlers[:]:
-                if hasattr(handler, "close"):
-                    handler.close()
-                logger.log.removeHandler(handler)
-            logger.log.handlers.clear()
 
 
 def test_log_message_formatting() -> None:

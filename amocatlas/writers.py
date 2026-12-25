@@ -16,8 +16,10 @@ from amocatlas import logger
 
 
 def save_dataset(ds: xr.Dataset, output_file: str = "../test.nc") -> bool:
-    """Attempts to save the dataset to a NetCDF file. If a TypeError occurs due to invalid attribute values,
-    it converts the invalid attributes to strings and retries the save operation.
+    """Save the dataset to a NetCDF file.
+
+    If a TypeError occurs due to invalid attribute values, convert the invalid attributes
+    to strings and retry the save operation.
 
     Parameters
     ----------

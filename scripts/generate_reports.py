@@ -87,7 +87,7 @@ Examples:
         # Write the report
         output_file = output_dir / f"{source}_report.rst"
         try:
-            with open(output_file, "w", encoding="utf-8") as f:
+            with output_file.open("w", encoding="utf-8") as f:
                 f.write(content)
             print(f"Report saved to: {output_file}")
             print(f"File size: {output_file.stat().st_size} bytes")

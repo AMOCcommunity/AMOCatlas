@@ -51,7 +51,7 @@ def sort_contributors_by_last_name() -> None:
     )
 
     # Read the YAML file
-    with open(registry_file, encoding="utf-8") as f:
+    with registry_file.open(encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     # Extract contributors section
@@ -82,7 +82,7 @@ def sort_contributors_by_last_name() -> None:
     data["contributors"] = sorted_contributors
 
     # Read the original file to preserve comments and structure
-    with open(registry_file, encoding="utf-8") as f:
+    with registry_file.open(encoding="utf-8") as f:
         original_content = f.read()
 
     # Extract header comments (everything before 'contributors:')
@@ -116,7 +116,7 @@ def sort_contributors_by_last_name() -> None:
                 break
 
     # Write the file back with sorted contributors
-    with open(registry_file, "w", encoding="utf-8") as f:
+    with registry_file.open("w", encoding="utf-8") as f:
         # Write header
         f.write("\n".join(header_lines) + "\n")
         f.write("\ncontributors:\n")

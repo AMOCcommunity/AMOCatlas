@@ -162,7 +162,7 @@ def _load_contributor_registry() -> dict | None:
     """
     try:
         registry_file = Path(__file__).parent / "metadata" / "contributor_registry.yml"
-        with open(registry_file, encoding="utf-8") as f:
+        with registry_file.open(encoding="utf-8") as f:
             data = yaml.safe_load(f)
         log_debug(
             f"Loaded contributor registry with {len(data.get('contributors', {}))} contributors"
@@ -549,7 +549,7 @@ def _load_institution_registry() -> dict | None:
     """
     try:
         registry_file = Path(__file__).parent / "metadata" / "institution_registry.yml"
-        with open(registry_file, encoding="utf-8") as f:
+        with registry_file.open(encoding="utf-8") as f:
             data = yaml.safe_load(f)
         log_debug(
             f"Loaded institution registry with {len(data.get('institutions', {}))} institutions"

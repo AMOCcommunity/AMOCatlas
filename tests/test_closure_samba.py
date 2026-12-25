@@ -75,7 +75,7 @@ def test_samba_closure(label, parts, total, tier):
         pytest.skip(f"samba: {_SAMBA_ASC} not available (set AMOCVOCAB_SAMBA_ASC).")
 
     rows = []
-    with open(path) as fh:
+    with path.open() as fh:
         for line in fh:
             if line.startswith("%") or not line.strip():
                 continue

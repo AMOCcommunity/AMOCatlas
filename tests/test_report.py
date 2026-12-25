@@ -4,7 +4,7 @@ This module tests both the core report generation functionality and utility func
 for dataset analysis and reporting.
 """
 
-import subprocess
+import runpy
 import sys
 from pathlib import Path
 
@@ -18,6 +18,13 @@ from amocatlas.report import ReportUtils
 
 # Disable logging for cleaner test output
 disable_logging()
+
+
+@pytest.fixture(autouse=True)
+def write_to_tmp_path(tmp_path, monkeypatch):
+    """Write report plots and the contributors database to tmp_path, not the docs tree."""
+    monkeypatch.setattr(report, "_reports_plots_dir", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
 
 
 class TestReportUtilities:
@@ -179,34 +186,25 @@ class TestReportGeneration:
         assert len(rst_content) > 2000
 
     @pytest.mark.slow
-    def test_command_line_generate_report(self):
+    def test_command_line_generate_report(self, tmp_path, monkeypatch, capsys):
         """Test command-line interface works."""
         # Test the CLI interface that users will actually use
         # Use a small dataset for faster testing (NOAC47N is only 0.01 MB)
-        result = subprocess.run(
-            [
-                sys.executable,
-                "scripts/generate_reports.py",
-                "--data_source",
-                "noac47n",
-            ],
-            capture_output=True,
-            text=True,
-            cwd=Path(__file__).parent.parent,  # Run from project root
-            timeout=30,
+        script = Path(__file__).parent.parent / "scripts" / "generate_reports.py"
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [str(script), "--data_source", "noac47n", "--output_dir", str(tmp_path)],
         )
+        with pytest.raises(SystemExit) as exc_info:
+            runpy.run_path(str(script), run_name="__main__")
 
-        # Should complete successfully
-        assert result.returncode == 0, f"CLI failed with stderr: {result.stderr}"
+        output = capsys.readouterr().out
+        assert exc_info.value.code == 0, f"CLI failed: {output}"
+        assert "Processing" in output
 
-        # Should produce some output
-        assert "Processing" in result.stdout or "Generated" in result.stdout
-
-        # Should create the expected report file
-        report_file = Path("docs/source/reports/noac47n_report.rst")
-        if report_file.exists():
-            content = report_file.read_text()
-            assert "Datasets" in content
+        report_file = tmp_path / "noac47n_report.rst"
+        assert "Datasets" in report_file.read_text(encoding="utf-8")
 
 
 class TestReportUtils:
@@ -414,30 +412,21 @@ class TestErrorHandling:
             coords={"TIME": time, "GAMMA": [26.0, 27.0, 28.0]},
         )
 
-        plots_dir = Path("docs/source/_static/reports")
-        created = []
-        try:
-            # With the override -> 1D MOC time series.
-            ds_flag = ds.copy()
-            ds_flag.attrs["report_plot_variable"] = "MOC_GAMMA"
-            path_flag = ReportUtils.generate_plot(ds_flag, "override_test_flag")
-            created.append(plots_dir / Path(path_flag).name)
-            assert path_flag.endswith("_timeseries.png")
+        # With the override -> 1D MOC time series.
+        ds_flag = ds.copy()
+        ds_flag.attrs["report_plot_variable"] = "MOC_GAMMA"
+        path_flag = ReportUtils.generate_plot(ds_flag, "override_test_flag")
+        assert path_flag.endswith("_timeseries.png")
 
-            # Without it -> heuristic falls to the 2D variable.
-            path_heur = ReportUtils.generate_plot(ds, "override_test_heur")
-            created.append(plots_dir / Path(path_heur).name)
-            assert path_heur.endswith("_2d_gridded.png")
+        # Without it -> heuristic falls to the 2D variable.
+        path_heur = ReportUtils.generate_plot(ds, "override_test_heur")
+        assert path_heur.endswith("_2d_gridded.png")
 
-            # An override naming a missing variable falls back to the heuristic.
-            ds_bad = ds.copy()
-            ds_bad.attrs["report_plot_variable"] = "NOPE"
-            path_bad = ReportUtils.generate_plot(ds_bad, "override_test_bad")
-            created.append(plots_dir / Path(path_bad).name)
-            assert path_bad.endswith("_2d_gridded.png")
-        finally:
-            for p in created:
-                p.unlink(missing_ok=True)
+        # An override naming a missing variable falls back to the heuristic.
+        ds_bad = ds.copy()
+        ds_bad.attrs["report_plot_variable"] = "NOPE"
+        path_bad = ReportUtils.generate_plot(ds_bad, "override_test_bad")
+        assert path_bad.endswith("_2d_gridded.png")
 
 
 class TestDatabaseErrorHandling:
@@ -465,7 +454,7 @@ class TestDatabaseErrorHandling:
         # Read back the new content to verify it's valid YAML
         import yaml
 
-        with open(db_file) as f:
+        with db_file.open() as f:
             new_data = yaml.safe_load(f)
             assert new_data is not None
             assert "arrays" in new_data
@@ -491,7 +480,7 @@ class TestDatabaseErrorHandling:
         # Verify content is valid
         import yaml
 
-        with open(db_file) as f:
+        with db_file.open() as f:
             new_data = yaml.safe_load(f)
             assert new_data is not None
 

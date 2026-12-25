@@ -99,7 +99,7 @@ def build_inventory(metadata_dir: Path = METADATA_DIR) -> dict[str, ShortName]:
 
     for path in _iter_array_yaml(metadata_dir):
         array = path.stem
-        with open(path, encoding="utf-8") as fh:
+        with path.open(encoding="utf-8") as fh:
             doc = yaml.safe_load(fh) or {}
         files = doc.get("files") or {}
         for source_file, spec in files.items():
@@ -152,7 +152,7 @@ def _sorted_distinct(values: set) -> list:
 
 
 def _observed_block(sn: ShortName) -> dict:
-    """The observed per-array state for a short name (refreshed from inventory)."""
+    """Return the observed per-array state for a short name (refreshed from inventory)."""
     return {
         "standard_names": _sorted_distinct(sn.standard_names),
         "units": _sorted_distinct(sn.units),
@@ -166,7 +166,7 @@ def _published_names(vocab_path: Path = DEFAULT_VOCAB) -> set:
 
     if not vocab_path.is_file():
         return set()
-    with open(vocab_path, encoding="utf-8") as fh:
+    with vocab_path.open(encoding="utf-8") as fh:
         doc = yaml.safe_load(fh) or {}
     return set((doc.get("quantities") or {}).keys())
 
@@ -229,10 +229,10 @@ def seed_draft_file(
 
     existing = None
     if draft_path.is_file():
-        with open(draft_path, encoding="utf-8") as fh:
+        with draft_path.open(encoding="utf-8") as fh:
             existing = yaml.safe_load(fh)
     draft = seed_draft(existing, metadata_dir, vocab_path)
-    with open(draft_path, "w", encoding="utf-8") as fh:
+    with draft_path.open("w", encoding="utf-8") as fh:
         yaml.safe_dump(
             draft,
             fh,

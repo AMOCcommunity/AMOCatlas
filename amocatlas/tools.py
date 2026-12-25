@@ -117,8 +117,7 @@ def reformat_units_var(
 
     """
     old_unit = ds[var_name].attrs["units"]
-    new_unit = unit_format.get(old_unit, old_unit)
-    return new_unit
+    return unit_format.get(old_unit, old_unit)
 
 
 def convert_units_var(
@@ -127,7 +126,7 @@ def convert_units_var(
     new_unit: str,
     unit_conversion: dict[str, dict[str, float]] = unit_conversion,
 ) -> np.ndarray | float:
-    """Converts variable values from one unit to another using a predefined conversion factor.
+    """Convert variable values from one unit to another using a predefined conversion factor.
 
     Parameters
     ----------
@@ -165,7 +164,7 @@ def convert_units_var(
 
 
 def find_best_dtype(var_name: str, da: xr.DataArray) -> np.dtype:
-    """Determines the most suitable data type for a given variable.
+    """Determine the most suitable data type for a given variable.
 
     Parameters
     ----------
@@ -358,10 +357,9 @@ def bin_average_5day(
     )
 
     # Drop NaNs and return
-    df_binned = df_binned.dropna().rename(
+    return df_binned.dropna().rename(
         columns={value_column: value_column, time_column: "time"}
     )
-    return df_binned
 
 
 def bin_average_monthly(df: pd.DataFrame, time_column: str = "time") -> pd.DataFrame:
@@ -383,8 +381,7 @@ def bin_average_monthly(df: pd.DataFrame, time_column: str = "time") -> pd.DataF
     df = df.copy()
     df[time_column] = pd.to_datetime(df[time_column])
     df_binned = df.set_index(time_column).resample("ME").mean().reset_index()
-    df_binned = df_binned.dropna().rename(columns={time_column: "time"})
-    return df_binned
+    return df_binned.dropna().rename(columns={time_column: "time"})
 
 
 def check_and_bin(df: pd.DataFrame, time_column: str = "time") -> pd.DataFrame:

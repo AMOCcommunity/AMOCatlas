@@ -1,7 +1,5 @@
 """Tests for amocatlas.writers module."""
 
-import os
-import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -60,22 +58,21 @@ def dataset_with_problematic_attrs() -> xr.Dataset:
     return ds
 
 
-def test_save_dataset_basic(simple_dataset: xr.Dataset) -> None:
+def test_save_dataset_basic(simple_dataset: xr.Dataset, tmp_path: Path) -> None:
     """Test basic dataset saving functionality."""
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_output.nc")
+    output_file = tmp_path / "test_output.nc"
 
-        success = writers.save_dataset(simple_dataset, output_file)
+    success = writers.save_dataset(simple_dataset, output_file)
 
-        assert success is True
-        assert os.path.exists(output_file)
+    assert success is True
+    assert output_file.exists()
 
-        # Verify we can read it back
-        loaded_ds = xr.open_dataset(output_file)
-        assert "temperature" in loaded_ds.data_vars
-        assert "time" in loaded_ds.coords
-        assert loaded_ds.attrs["title"] == "Test dataset"
-        loaded_ds.close()
+    # Verify we can read it back
+    loaded_ds = xr.open_dataset(output_file)
+    assert "temperature" in loaded_ds.data_vars
+    assert "time" in loaded_ds.coords
+    assert loaded_ds.attrs["title"] == "Test dataset"
+    loaded_ds.close()
 
 
 def test_save_dataset_default_path(simple_dataset: xr.Dataset) -> None:
@@ -91,7 +88,7 @@ def test_save_dataset_default_path(simple_dataset: xr.Dataset) -> None:
         default_file.unlink()
 
 
-def test_save_dataset_with_none_attrs() -> None:
+def test_save_dataset_with_none_attrs(tmp_path: Path) -> None:
     """Test saving dataset with None attributes only."""
     # Create dataset with only None attributes (no dicts which aren't handled in global attrs)
     ds = xr.Dataset(
@@ -104,22 +101,21 @@ def test_save_dataset_with_none_attrs() -> None:
         },
     )
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_none_attrs.nc")
+    output_file = tmp_path / "test_none_attrs.nc"
 
-        success = writers.save_dataset(ds, output_file)
+    success = writers.save_dataset(ds, output_file)
 
-        assert success is True
-        assert os.path.exists(output_file)
+    assert success is True
+    assert output_file.exists()
 
-        # Verify None attributes were handled
-        loaded_ds = xr.open_dataset(output_file)
-        # None should be converted to empty string
-        assert loaded_ds.attrs["none_attr"] == ""
-        loaded_ds.close()
+    # Verify None attributes were handled
+    loaded_ds = xr.open_dataset(output_file)
+    # None should be converted to empty string
+    assert loaded_ds.attrs["none_attr"] == ""
+    loaded_ds.close()
 
 
-def test_save_dataset_with_datetime_encoding() -> None:
+def test_save_dataset_with_datetime_encoding(tmp_path: Path) -> None:
     """Test datetime variable encoding handling."""
     # Create dataset with datetime variable that has conflicting units
     time = pd.date_range("2020-01-01", periods=5, freq="D")
@@ -129,21 +125,20 @@ def test_save_dataset_with_datetime_encoding() -> None:
     ds["time"].attrs["units"] = "conflicting_units"
     ds["time"].attrs["calendar"] = "conflicting_calendar"
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_datetime.nc")
+    output_file = tmp_path / "test_datetime.nc"
 
-        success = writers.save_dataset(ds, output_file)
+    success = writers.save_dataset(ds, output_file)
 
-        assert success is True
-        assert os.path.exists(output_file)
+    assert success is True
+    assert output_file.exists()
 
-        # Verify the file can be read back
-        loaded_ds = xr.open_dataset(output_file)
-        assert "time" in loaded_ds.coords
-        loaded_ds.close()
+    # Verify the file can be read back
+    loaded_ds = xr.open_dataset(output_file)
+    assert "time" in loaded_ds.coords
+    loaded_ds.close()
 
 
-def test_save_dataset_compression_encoding() -> None:
+def test_save_dataset_compression_encoding(tmp_path: Path) -> None:
     """Test that compression encoding is applied."""
     time = pd.date_range("2020-01-01", periods=100, freq="D")
     large_data = np.random.randn(100)
@@ -156,21 +151,20 @@ def test_save_dataset_compression_encoding() -> None:
         coords={"time": time},
     )
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_compression.nc")
+    output_file = tmp_path / "test_compression.nc"
 
-        success = writers.save_dataset(ds, output_file)
+    success = writers.save_dataset(ds, output_file)
 
-        assert success is True
-        assert os.path.exists(output_file)
+    assert success is True
+    assert output_file.exists()
 
-        # File should exist and be readable
-        loaded_ds = xr.open_dataset(output_file)
-        assert loaded_ds["large_var"].shape == (100,)
-        loaded_ds.close()
+    # File should exist and be readable
+    loaded_ds = xr.open_dataset(output_file)
+    assert loaded_ds["large_var"].shape == (100,)
+    loaded_ds.close()
 
 
-def test_save_dataset_type_conversion_fallback() -> None:
+def test_save_dataset_type_conversion_fallback(tmp_path: Path) -> None:
     """Test fallback type conversion when TypeError occurs on variable attributes."""
     # Create dataset with problematic variable attributes (not global attrs)
     ds = xr.Dataset({"data": (["x"], [1, 2, 3])}, coords={"x": [1, 2, 3]})
@@ -179,17 +173,16 @@ def test_save_dataset_type_conversion_fallback() -> None:
     ds["data"].attrs["bool_attr"] = True  # Bool should be converted
     ds["data"].attrs["set_attr"] = set([1, 2, 3])  # Sets should be converted
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_fallback.nc")
+    output_file = tmp_path / "test_fallback.nc"
 
-        success = writers.save_dataset(ds, output_file)
+    success = writers.save_dataset(ds, output_file)
 
-        # Should succeed via fallback conversion to strings
-        assert success is True
-        assert os.path.exists(output_file)
+    # Should succeed via fallback conversion to strings
+    assert success is True
+    assert output_file.exists()
 
 
-def test_save_dataset_with_global_dict_attrs() -> None:
+def test_save_dataset_with_global_dict_attrs(tmp_path: Path) -> None:
     """Test that global dict attributes are converted to strings."""
     # Create dataset with dict in global attrs (should be converted to string)
     ds = xr.Dataset(
@@ -199,17 +192,16 @@ def test_save_dataset_with_global_dict_attrs() -> None:
         },  # This will be converted to string
     )
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_dict_conversion.nc")
+    output_file = tmp_path / "test_dict_conversion.nc"
 
-        success = writers.save_dataset(ds, output_file)
+    success = writers.save_dataset(ds, output_file)
 
-        # Should succeed because dict attrs are converted to strings
-        assert success
-        assert os.path.exists(output_file)
+    # Should succeed because dict attrs are converted to strings
+    assert success
+    assert output_file.exists()
 
 
-def test_save_dataset_edge_cases() -> None:
+def test_save_dataset_edge_cases(tmp_path: Path) -> None:
     """Test various edge cases in save_dataset."""
     # Test with different numpy types
     ds = xr.Dataset(
@@ -228,23 +220,22 @@ def test_save_dataset_edge_cases() -> None:
         },
     )
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_types.nc")
+    output_file = tmp_path / "test_types.nc"
 
-        success = writers.save_dataset(ds, output_file)
+    success = writers.save_dataset(ds, output_file)
 
-        assert success is True
-        assert os.path.exists(output_file)
+    assert success is True
+    assert output_file.exists()
 
-        # Verify all data was saved correctly
-        loaded_ds = xr.open_dataset(output_file)
-        assert "int32_var" in loaded_ds.data_vars
-        assert "float32_var" in loaded_ds.data_vars
-        assert "float64_var" in loaded_ds.data_vars
-        loaded_ds.close()
+    # Verify all data was saved correctly
+    loaded_ds = xr.open_dataset(output_file)
+    assert "int32_var" in loaded_ds.data_vars
+    assert "float32_var" in loaded_ds.data_vars
+    assert "float64_var" in loaded_ds.data_vars
+    loaded_ds.close()
 
 
-def test_save_dataset_variable_attributes() -> None:
+def test_save_dataset_variable_attributes(tmp_path: Path) -> None:
     """Test handling of variable attributes during save."""
     ds = xr.Dataset(
         {
@@ -261,16 +252,15 @@ def test_save_dataset_variable_attributes() -> None:
         }
     )
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_var_attrs.nc")
+    output_file = tmp_path / "test_var_attrs.nc"
 
-        success = writers.save_dataset(ds, output_file)
+    success = writers.save_dataset(ds, output_file)
 
-        assert success is True
-        assert os.path.exists(output_file)
+    assert success is True
+    assert output_file.exists()
 
 
-def test_save_dataset_preserves_original() -> None:
+def test_save_dataset_preserves_original(tmp_path: Path) -> None:
     """Test that save_dataset doesn't modify the original dataset."""
     original_ds = xr.Dataset(
         {"data": (["x"], [1, 2, 3])}, attrs={"test_attr": None, "other_attr": "value"}
@@ -279,13 +269,12 @@ def test_save_dataset_preserves_original() -> None:
     # Store original state
     original_attrs = dict(original_ds.attrs)
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        output_file = os.path.join(tmp_dir, "test_preserve.nc")
+    output_file = tmp_path / "test_preserve.nc"
 
-        success = writers.save_dataset(original_ds, output_file)
+    success = writers.save_dataset(original_ds, output_file)
 
-        assert success is True
+    assert success is True
 
-        # Original dataset should be unchanged
-        assert original_ds.attrs == original_attrs
-        assert original_ds.attrs["test_attr"] is None  # Should still be None
+    # Original dataset should be unchanged
+    assert original_ds.attrs == original_attrs
+    assert original_ds.attrs["test_attr"] is None  # Should still be None

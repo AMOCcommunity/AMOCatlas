@@ -156,7 +156,7 @@ class ReportUtils:
         database = {}
         if db_file.exists():
             try:
-                with open(db_file, encoding="utf-8") as f:
+                with db_file.open(encoding="utf-8") as f:
                     database = yaml.safe_load(f) or {}
             except (yaml.YAMLError, UnicodeDecodeError):
                 log_info(f"Creating new contributors database at {db_file}")
@@ -191,7 +191,7 @@ class ReportUtils:
         database["all_institutions"] = sorted(all_institutions)
 
         # Write updated database with human-friendly YAML format
-        with open(db_file, "w", encoding="utf-8") as f:
+        with db_file.open("w", encoding="utf-8") as f:
             # Write header comment
             f.write("# AMOCatlas Contributors Database\n")
             f.write("# Generated automatically during report generation\n")
@@ -821,10 +821,7 @@ class ReportUtils:
                 max_val = item_stats.get("max", "N/A")
 
             # Create row - column names depend on table type
-            if table_type == "variables":
-                column_name = "Variable"
-            else:
-                column_name = "Coordinate"
+            column_name = "Variable" if table_type == "variables" else "Coordinate"
 
             row = {
                 column_name: display_name,
@@ -1159,10 +1156,7 @@ class ReportUtils:
                 raise
 
         # Extract datasets and metadata changes (now embedded in dataset attributes)
-        if isinstance(result, list):
-            datasets = result
-        else:
-            datasets = [result]
+        datasets = result if isinstance(result, list) else [result]
 
         # Extract metadata changes from dataset attributes
         attr_changes_list = []
@@ -1689,13 +1683,9 @@ class StandardDatasetReport(BaseDatasetReport):
             )
             plot_path = plots_dir / plot_filename
 
-            # Try to find a suitable variable for plotting (prefer MOC variables)
+            # Plot a MOC variable if there is one, otherwise the first variable
             moc_vars = [var for var in self.dataset.data_vars if "moc" in var.lower()]
-            if moc_vars:
-                var_to_plot = moc_vars[0]
-            else:
-                # Fall back to first variable
-                var_to_plot = list(self.dataset.data_vars)[0]
+            var_to_plot = moc_vars[0] if moc_vars else list(self.dataset.data_vars)[0]
 
             # Use plotters to create the plot without monthly resampling
             # Figure size: 2/3rds as wide, maintaining aspect ratio
@@ -1828,10 +1818,7 @@ def dataset_report(
     result = read_func(transport_only=transport_only, track_added_attrs=True)
 
     # Extract datasets (metadata changes are now embedded in dataset attributes)
-    if isinstance(result, list):
-        datasets = result
-    else:
-        datasets = [result]
+    datasets = result if isinstance(result, list) else [result]
 
     # Check dataset index
     if dataset_index >= len(datasets):

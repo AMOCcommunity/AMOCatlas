@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 import xarray as xr
 
@@ -196,9 +198,8 @@ def test_calafat2025_non_zip_file_warning():
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         # Create a fake .nc file to avoid download
-        fake_nc = tmp_dir + "/fake.nc"
-        with open(fake_nc, "w") as f:
-            f.write("fake content")
+        fake_nc = Path(tmp_dir) / "fake.nc"
+        fake_nc.write_text("fake content")
 
         with (
             patch.object(
