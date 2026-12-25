@@ -38,7 +38,7 @@ Dataset Statistics
 Coordinate Information
 ^^^^^^^^^^^^^^^^^^^^^^
 
-The following table shows information about the dataset coordinates in the standardised version, including coordinate name remapping from the original, if any:
+The following table shows information about the dataset coordinates in the standardized version, including coordinate name remapping from the original, if any:
 
 .. list-table::
    :widths: 14 14 14 14 14 14 14
@@ -206,7 +206,7 @@ Dataset Statistics
 Coordinate Information
 ^^^^^^^^^^^^^^^^^^^^^^
 
-The following table shows information about the dataset coordinates in the standardised version, including coordinate name remapping from the original, if any:
+The following table shows information about the dataset coordinates in the standardized version, including coordinate name remapping from the original, if any:
 
 .. list-table::
    :widths: 14 14 14 14 14 14 14
@@ -374,7 +374,7 @@ Dataset Statistics
 Coordinate Information
 ^^^^^^^^^^^^^^^^^^^^^^
 
-The following table shows information about the dataset coordinates in the standardised version, including coordinate name remapping from the original, if any:
+The following table shows information about the dataset coordinates in the standardized version, including coordinate name remapping from the original, if any:
 
 .. list-table::
    :widths: 14 14 14 14 14 14 14
@@ -542,7 +542,7 @@ Dataset Statistics
 Coordinate Information
 ^^^^^^^^^^^^^^^^^^^^^^
 
-The following table shows information about the dataset coordinates in the standardised version, including coordinate name remapping from the original, if any:
+The following table shows information about the dataset coordinates in the standardized version, including coordinate name remapping from the original, if any:
 
 .. list-table::
    :widths: 14 14 14 14 14 14 14

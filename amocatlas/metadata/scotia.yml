@@ -39,7 +39,7 @@ files:
       "hf": "MHT"
       "ff": "MFT"
     original_variable_metadata:
-      # Neutral-density coordinate (Jackett & McDougall 1997 gamma-n), bin centres.
+      # Neutral-density coordinate (Jackett & McDougall 1997 gamma-n), bin centers.
       "gamma_n_bin":
         long_name: "neutral density"
         source_long_name: "centre of neutral density bin"

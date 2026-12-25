@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Module `amocatlas.standardise` is now `amocatlas.standard`, and `standardise_data` is `to_standard`; output files are unchanged.
+- Public names no longer use a word with two spellings (`standardise`/`standardize`, `normalize`, `sanitize`, `analyze`, `summarize`).
+- Docstrings and documentation use American spelling; acknowledgments and names from data providers are unchanged.
+
+### Deprecated
+- The old names warn and are removed in 0.8.0; `amocatlas/_deprecated.py` lists each with its replacement.
+
+### Breaking changes
+- Removed the 18 `standardise_<array>` functions and `standardise_array`, deprecated since 0.3.0 to 0.4.0; use `amocatlas.standard.to_standard`.
+- The `normalizations=` keyword of `normalize_and_add_vocabulary` is now `vocabularies=`.
+
 ## [0.5.0] - 2026-09-08
 
 ### Added

@@ -130,7 +130,7 @@ class TestParseContributors:
         """A single-word parsed name warns about a possible 'Last, First' split."""
         with pytest.warns(UserWarning, match="single word"):
             result = contributors.parse_contributors("Moat, Ben I.", "", "", "")
-        # Behaviour is unchanged: the comma still splits into two entries.
+        # Behavior is unchanged: the comma still splits into two entries.
         assert result["1"]["name"] == "Moat"
         assert result["2"]["name"] == "Ben I."
 
@@ -253,7 +253,7 @@ class TestEnrichContributors:
             "1": {"name": "R. Woodgate", "email": "", "id": genuine_orcid, "role": "PI"}
         }
         result = contributors.enrich_contributors(contributors_dict)
-        # Name is standardised from the registry, but the genuine ORCID is kept.
+        # Name is standardized from the registry, but the genuine ORCID is kept.
         assert result["1"]["name"] == "Rebecca Woodgate"
         assert result["1"]["id"] == genuine_orcid
 
@@ -802,7 +802,7 @@ class TestDelimiterSupport:
 
     def test_misaligned_fields_handling(self):
         """Test that misaligned contributor fields are handled gracefully."""
-        # Simulate what happens in standardise.py when emails are extended
+        # Simulate what happens in standard.py when emails are extended
         names = "John Doe, Jane Smith"
         ids = "id1, id2"
         emails = ", , extra1@email.com, extra2@email.com"  # Leading empty values
@@ -838,7 +838,7 @@ class TestDelimiterSupport:
     def test_osnap_email_alignment_issue(self):
         """Test the actual OSNAP data structure that causes email misalignment."""
         # Simulate the three-phase processing with OSNAP raw data
-        from amocatlas.standardise import _consolidate_contributors
+        from amocatlas.standard import _consolidate_contributors
 
         # Raw OSNAP metadata structure (simplified)
         raw_attrs = {
@@ -1093,10 +1093,10 @@ class TestSplitCleanFunction:
             "contributor_id": "https://orcid.org/0000-0002-3598-4076, https://orcid.org/0000-0002-6043-7920, https://orcid.org/0000-0002-7200-0099, https://orcid.org/0000-0002-8261-334X, https://orcid.org/0000-0002-4449-6701, https://orcid.org/0000-0002-3479-801X, https://orcid.org/0000-0003-1074-2764, https://psc.apl.uw.edu/people/investigators/rebecca-woodgate/",
         }
 
-        # Apply overwrite logic manually (simulating what standardise_data does)
+        # Apply overwrite logic manually (simulating what to_standard does)
         test_attrs = raw_attrs.copy()
 
-        # Apply overwrites (this is what happens in standardise_data before _consolidate_contributors)
+        # Apply overwrites (this is what happens in to_standard before _consolidate_contributors)
         overwrite_applied = {}
         for key, value in test_attrs.items():
             if key.endswith("_overwrite"):
@@ -1106,7 +1106,7 @@ class TestSplitCleanFunction:
                 test_attrs[base_key] = value
                 overwrite_applied[base_key] = value
 
-        from amocatlas.standardise import _consolidate_contributors
+        from amocatlas.standard import _consolidate_contributors
 
         result = _consolidate_contributors(test_attrs)
 

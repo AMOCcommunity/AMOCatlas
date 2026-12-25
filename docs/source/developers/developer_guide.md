@@ -44,7 +44,7 @@ git push origin yourname-feature
 ## Project overview
 
 AMOCatlas provides unified access to data from AMOC observing arrays and related estimates,
-standardising variable names, units, and metadata across sources. It creates no new science
+standardizing variable names, units, and metadata across sources. It creates no new science
 data: it re-serves the values published by each source with consistent formatting and
 provenance.
 
@@ -57,13 +57,13 @@ amocatlas/
 ├── reader_utils.py      # Shared helpers for the individual readers
 ├── data_sources/        # One module per array/product (rapid26n.py, osnap55n.py, ...)
 ├── metadata/            # Per-array YAML metadata + array_schema.json
-├── standardise.py       # Naming, units, and metadata standardisation
+├── standard.py          # Naming, units, and metadata standardization
 ├── contributors.py      # Contributor / institution consolidation
 ├── convert.py           # Conversion to the AC1 output format
 ├── compliance_checker.py# AC1 format compliance checks
 ├── defaults.py          # Default configs and canonical attribute order
 ├── utilities.py         # Downloads, parsing, validation
-├── plotters.py          # Visualisation (matplotlib + optional PyGMT)
+├── plotters.py          # Visualization (matplotlib + optional PyGMT)
 ├── tools.py             # Analysis / calculation functions
 ├── writers.py           # Data export
 ├── report.py            # Per-dataset report generator
@@ -72,7 +72,7 @@ amocatlas/
 
 **Data flow:** `read.rapid()` (or the legacy `readers.load_dataset("rapid")`) resolves the array
 name through `_get_reader()` in `readers.py`, which calls the matching `read_<array>()` function in
-`data_sources/`. That reader downloads and caches the source files, standardises them, and returns
+`data_sources/`. That reader downloads and caches the source files, standardizes them, and returns
 one or more `xarray.Dataset` objects.
 
 ### Package-level imports
@@ -111,7 +111,7 @@ works without it.
 This is the most common contribution. To add an array called `newarray`:
 
 1. **Create the reader** `amocatlas/data_sources/newarray.py` with a `read_newarray()` function
-   that returns a list of standardised datasets:
+   that returns a list of standardized datasets:
 
    ```python
    """Reader for NEWARRAY data."""
@@ -121,9 +121,9 @@ This is the most common contribution. To add an array called `newarray`:
 
 
    def read_newarray(source: str | None = None, **kwargs) -> list[xr.Dataset]:
-       """Read NEWARRAY data and return standardised datasets."""
+       """Read NEWARRAY data and return standardized datasets."""
        log_info("Loading NEWARRAY data...")
-       # download, parse, standardise
+       # download, parse, standardize
        return [dataset]
    ```
 
@@ -136,13 +136,13 @@ This is the most common contribution. To add an array called `newarray`:
    through `read.*`.)
 
 4. **Add metadata** at `amocatlas/metadata/newarray.yml` (title, contributors, institutions,
-   licence, citation) so the dataset is enriched and passes the schema in
+   license, citation) so the dataset is enriched and passes the schema in
    `metadata/array_schema.json`.
 
 5. **Add tests** in `tests/` (fast, mocked tests plus an optional `@pytest.mark.slow` integration
    test).
 
-### Adding visualisation functions
+### Adding visualization functions
 
 Add plotting functions to `amocatlas/plotters.py`. PyGMT functions must call `_check_pygmt()` for a
 graceful fallback when PyGMT is absent, return a `pygmt.Figure`, and stamp the figure with

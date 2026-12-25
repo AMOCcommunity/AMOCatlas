@@ -347,13 +347,13 @@ class TestAnalysisAndStatistics:
         assert temp_stats["max"] == 17.0
         assert temp_stats["units"] == "unknown"  # No units in test data
 
-    def test_analyze_temporal_coverage(self):
+    def test_temporal_coverage(self):
         """Test temporal coverage analysis."""
         # Create test dataset with time
         times = pd.date_range("2020-01-01", "2020-01-10", freq="D")
         ds = xr.Dataset({"data": (["TIME"], range(10))}, coords={"TIME": times})
 
-        temporal = ReportUtils.analyze_temporal_coverage(ds)
+        temporal = ReportUtils.temporal_coverage(ds)
 
         # Should detect time
         assert temporal["has_time"] is True
@@ -389,7 +389,7 @@ class TestErrorHandling:
         """Test analysis of datasets without time coordinate."""
         ds = xr.Dataset({"static_var": (["x"], [1, 2, 3])}, coords={"x": [0, 1, 2]})
 
-        temporal = ReportUtils.analyze_temporal_coverage(ds)
+        temporal = ReportUtils.temporal_coverage(ds)
         assert temporal["has_time"] is False
 
     def test_report_plot_variable_override(self):
@@ -538,13 +538,13 @@ class TestTimeFormatProcessing:
         result = ReportUtils.safe_format_date(float("inf"))
         assert isinstance(result, str)
 
-    def test_analyze_temporal_coverage_complex_time_formats(self):
+    def test_temporal_coverage_complex_time_formats(self):
         """Test temporal coverage analysis with complex time formats."""
         # Create dataset with YYYYMM-like time values
         time_values = [202001, 202002, 202003]
         ds = xr.Dataset({"data": (["time"], [1, 2, 3])}, coords={"time": time_values})
 
-        temporal = ReportUtils.analyze_temporal_coverage(ds)
+        temporal = ReportUtils.temporal_coverage(ds)
         assert temporal["has_time"] is True
         assert temporal["coordinate_name"] == "time"
         assert temporal["total_records"] == 3

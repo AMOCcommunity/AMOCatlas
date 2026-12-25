@@ -104,15 +104,15 @@ class TestInstitutionConfiguration:
 class TestPlatformConfiguration:
     """Tests for platform normalization configuration."""
 
-    def test_platform_normalizations(self):
+    def test_platform_vocabularies(self):
         """Test platform normalization mappings."""
-        normalizations = defaults.PLATFORM_NORMALIZATIONS
+        vocabularies = defaults.PLATFORM_VOCABULARIES
 
         # Should be a dictionary
-        assert isinstance(normalizations, dict)
+        assert isinstance(vocabularies, dict)
 
         # Each entry should have (value_map, vocab_url) tuple
-        for attr_name, (value_map, vocab_url) in normalizations.items():
+        for attr_name, (value_map, vocab_url) in vocabularies.items():
             assert isinstance(attr_name, str)
             assert isinstance(value_map, dict)
             assert isinstance(vocab_url, str)
@@ -204,7 +204,7 @@ class TestEdgeCases:
             defaults.CONTRIBUTOR_ROLE_MAP,
             defaults.INSTITUTION_CORRECTIONS,
             defaults.INSTITUTION_VOCABULARY_MAP,
-            defaults.PLATFORM_NORMALIZATIONS,
+            defaults.PLATFORM_VOCABULARIES,
         ]
 
         for config in empty_configs:
@@ -230,7 +230,7 @@ class TestEdgeCases:
             "CONTRIBUTOR_ROLE_MAP",
             "INSTITUTION_CORRECTIONS",
             "INSTITUTION_VOCABULARY_MAP",
-            "PLATFORM_NORMALIZATIONS",
+            "PLATFORM_VOCABULARIES",
         ]
 
         for config_name in required_configs:

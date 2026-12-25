@@ -4,7 +4,7 @@ import tempfile
 import pytest
 import xarray as xr
 
-from amocatlas import compliance_checker, convert, logger, readers, standardise, writers
+from amocatlas import compliance_checker, convert, logger, readers, standard, writers
 
 logger.disable_logging()
 
@@ -14,14 +14,12 @@ def sample_rapid_data():
     """Fixture providing sample RAPID data for testing."""
     # Load sample RAPID data for testing
     ds_rapid = readers.load_sample_dataset()
-    ds_standardised = standardise.standardise_rapid(
-        ds_rapid, ds_rapid.attrs["source_file"]
-    )
+    ds_standardized = standard.to_standard(ds_rapid, ds_rapid.attrs["source_file"])
 
     # Fix TIME units for conversion (as done in demo notebook)
-    ds_standardised["TIME"].attrs["units"] = "seconds since 1970-01-01T00:00:00Z"
+    ds_standardized["TIME"].attrs["units"] = "seconds since 1970-01-01T00:00:00Z"
 
-    return ds_standardised
+    return ds_standardized
 
 
 @pytest.fixture
@@ -179,17 +177,15 @@ def test_conversion_with_missing_time_units():
     """Test conversion behavior when TIME units are missing."""
     # Load sample data without fixing TIME units
     ds_rapid = readers.load_sample_dataset()
-    ds_standardised = standardise.standardise_rapid(
-        ds_rapid, ds_rapid.attrs["source_file"]
-    )
+    ds_standardized = standard.to_standard(ds_rapid, ds_rapid.attrs["source_file"])
 
     # Remove TIME units to test error handling
-    if "units" in ds_standardised["TIME"].attrs:
-        del ds_standardised["TIME"].attrs["units"]
+    if "units" in ds_standardized["TIME"].attrs:
+        del ds_standardized["TIME"].attrs["units"]
 
     # Conversion should either fail or handle missing units gracefully
     try:
-        result = convert.to_AC1(ds_standardised)
+        result = convert.to_AC1(ds_standardized)
         # If it succeeds, check that it handled the missing units somehow
         if result:
             ac1_ds = result[0]

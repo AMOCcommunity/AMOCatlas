@@ -34,7 +34,8 @@ from . import (
     read,  # New intuitive API namespace
     reader_utils,
     readers,
-    standardise,
+    standard,
+    standardise,  # old name of standard; each use warns
     tools,
     utilities,
     writers,
@@ -50,6 +51,7 @@ __all__ = [
     "readers",
     "read",
     "plotters",
+    "standard",
     "standardise",
     "utilities",
     "tools",

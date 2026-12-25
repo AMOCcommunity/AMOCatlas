@@ -13,11 +13,12 @@ Features:
 
 Usage:
     >>> from amocatlas import report
-    >>> report_data = report.analyze_dataset("rapid26n", transport_only=True)
+    >>> report_data = report.dataset_report("rapid26n", transport_only=True)
     >>> rst_output = report.generate_dataset_report("rapid26n")
 """
 
 import builtins
+import warnings
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,7 @@ import xarray as xr
 matplotlib.use("Agg")  # Use non-interactive backend for automated plotting
 
 from amocatlas import plotters, read
+from amocatlas._deprecated import REMOVED_IN, renamed_getattr
 from amocatlas.logger import log_debug, log_info
 from amocatlas.utilities import get_project_root
 
@@ -474,6 +476,17 @@ class ReportUtils:
 
     @staticmethod
     def analyze_temporal_coverage(dataset: xr.Dataset) -> dict[str, Any]:
+        """Return ``temporal_coverage(dataset)``; the old name, which warns."""
+        warnings.warn(
+            "ReportUtils.analyze_temporal_coverage is deprecated and is removed in "
+            f"{REMOVED_IN}; use ReportUtils.temporal_coverage.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return ReportUtils.temporal_coverage(dataset)
+
+    @staticmethod
+    def temporal_coverage(dataset: xr.Dataset) -> dict[str, Any]:
         """Analyze temporal coverage of the dataset."""
         # Find time coordinate
         time_coords = []
@@ -1193,7 +1206,7 @@ class ReportUtils:
             dataset = datasets[0]
             attr_changes = attr_changes_list[0]
 
-            report_data = StandardizedDatasetReport(
+            report_data = StandardDatasetReport(
                 f"{array_name.upper()}", dataset, attr_changes
             )
             rst_content = _generate_rst_report(report_data)
@@ -1219,7 +1232,7 @@ class ReportUtils:
 
                 try:
                     # Create report for this individual dataset (use just source_file as name)
-                    report_data = StandardizedDatasetReport(
+                    report_data = StandardDatasetReport(
                         source_file.replace(".nc", ""), dataset, attr_changes
                     )
 
@@ -1403,7 +1416,7 @@ class RawDatasetReport(BaseDatasetReport):
         self._variable_mapping = None
 
 
-class StandardizedDatasetReport(BaseDatasetReport):
+class StandardDatasetReport(BaseDatasetReport):
     """Report generator for standardized datasets with variable mapping and metadata tracking."""
 
     def __init__(
@@ -1476,7 +1489,7 @@ class StandardizedDatasetReport(BaseDatasetReport):
     def temporal_info(self) -> dict[str, Any]:
         """Get temporal coverage information."""
         if self._temporal_info is None:
-            self._temporal_info = ReportUtils.analyze_temporal_coverage(self.dataset)
+            self._temporal_info = ReportUtils.temporal_coverage(self.dataset)
         return self._temporal_info
 
     @property
@@ -1552,7 +1565,7 @@ class StandardizedDatasetReport(BaseDatasetReport):
             self._coordinate_info = self._create_coordinate_info_table()
         return self._coordinate_info
 
-    def _analyze_temporal_coverage(self) -> dict[str, Any]:
+    def _temporal_coverage(self) -> dict[str, Any]:
         """Analyze temporal coverage of the dataset."""
         # Find time coordinate
         time_coords = []
@@ -1725,12 +1738,12 @@ class StandardizedDatasetReport(BaseDatasetReport):
             return plot_path_return
 
 
-def analyze_standardized_dataset(
+def standard_dataset_report(
     dataset_name: str,
     transport_only: bool = True,
     all_files: bool = False,  # noqa: ARG001
     dataset_index: int = 0,  # noqa: ARG001
-) -> StandardizedDatasetReport | list[StandardizedDatasetReport]:
+) -> StandardDatasetReport | list[StandardDatasetReport]:
     """Analyze a standardized dataset and return report data with metadata tracking.
 
     Parameters
@@ -1746,12 +1759,12 @@ def analyze_standardized_dataset(
 
     Returns
     -------
-    StandardizedDatasetReport
+    StandardDatasetReport
         Analysis results with variable mapping and metadata tracking
 
     Examples
     --------
-    >>> report_data = analyze_standardized_dataset("rapid", transport_only=True)
+    >>> report_data = standard_dataset_report("rapid", transport_only=True)
     >>> print(f"Dataset has {report_data.statistics['total_variables']} variables")
     >>> print(f"Added attributes: {report_data.attr_changes['added']}")
 
@@ -1768,10 +1781,10 @@ def analyze_standardized_dataset(
         track_added_attrs=True,
     )
 
-    return StandardizedDatasetReport(dataset_name, dataset, attr_changes)
+    return StandardDatasetReport(dataset_name, dataset, attr_changes)
 
 
-def analyze_dataset(
+def dataset_report(
     dataset_name: str, transport_only: bool = True, dataset_index: int = 0
 ) -> RawDatasetReport:
     """Analyze a dataset and return report data.
@@ -1792,10 +1805,10 @@ def analyze_dataset(
 
     Examples
     --------
-    >>> report_data = analyze_dataset("rapid26n", transport_only=True)
+    >>> report_data = dataset_report("rapid26n", transport_only=True)
     >>> print(f"Dataset has {report_data.statistics['total_variables']} variables")
     >>> # Analyze second RAPID dataset
-    >>> report_data = analyze_dataset("rapid", transport_only=False, dataset_index=1)
+    >>> report_data = dataset_report("rapid", transport_only=False, dataset_index=1)
 
     """
     log_info(f"Analyzing dataset: {dataset_name}")
@@ -1872,7 +1885,7 @@ def generate_dataset_report(
 
     """
     # Analyze the standardized dataset (with variable mapping and metadata tracking)
-    report_data = analyze_standardized_dataset(
+    report_data = standard_dataset_report(
         dataset_name, transport_only=transport_only, dataset_index=dataset_index
     )
 
@@ -2112,7 +2125,7 @@ def _generate_rst_report(
             "Coordinate Information",
             "^^^^^^^^^^^^^^^^^^^^^^",
             "",
-            "The following table shows information about the dataset coordinates in the standardised version, including coordinate name remapping from the original, if any:",
+            "The following table shows information about the dataset coordinates in the standardized version, including coordinate name remapping from the original, if any:",
             "",
         ]
     )
@@ -2187,7 +2200,7 @@ def _generate_rst_report(
     # Get information about which attributes were modified by AMOCatlas, if available
     added_attrs = set()
     modified_attrs = set()
-    if isinstance(report_data, StandardizedDatasetReport):
+    if isinstance(report_data, StandardDatasetReport):
         added_attrs = set(report_data.attr_changes.get("added", []))
         modified_attrs = set(report_data.attr_changes.get("modified", []))
 
@@ -2443,3 +2456,6 @@ if __name__ == "__main__":
     print("Generating RAPID dataset report...")
     report = generate_dataset_report("rapid", transport_only=True)
     print(report[:500] + "..." if len(report) > 500 else report)
+
+
+__getattr__ = renamed_getattr(__name__)  # old names, each warns

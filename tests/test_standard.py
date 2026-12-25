@@ -1,4 +1,4 @@
-"""Tests for amocatlas.standardise module.
+"""Tests for amocatlas.standard module.
 
 Tests the standardization pipeline including metadata application,
 variable renaming, and dataset enrichment.
@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from amocatlas import readers, standardise
+from amocatlas import readers, standard
 from amocatlas.logger import disable_logging
 
 # Disable logging for cleaner test output
@@ -21,16 +21,14 @@ class TestStandardizeData:
     """Integration tests for data standardization."""
 
     @pytest.mark.slow
-    def test_standardise_data_rapid(self):
+    def test_standardize_data_rapid(self):
         """Test end-to-end standardization of RAPID data."""
         # Load raw RAPID data
         raw_datasets = readers.load_dataset("rapid")
         raw_dataset = raw_datasets[0]  # Transport file
 
         # Standardize the data
-        standardized = standardise.standardise_data(
-            raw_dataset, file_name="moc_transports.nc"
-        )
+        standardized = standard.to_standard(raw_dataset, file_name="moc_transports.nc")
 
         # Should have AMOCatlas metadata
         assert "processing_datasource" in standardized.attrs
@@ -43,7 +41,7 @@ class TestStandardizeData:
         assert len(mapping) > 0
 
         # Internal working structures must not leak into the output attrs
-        # (they are nested dicts and not netCDF-serialisable).
+        # (they are nested dicts and not netCDF-serializable).
         for internal in ("files", "variable_mapping", "original_variable_metadata"):
             assert internal not in standardized.attrs
 
@@ -65,7 +63,7 @@ class TestStandardizeData:
         assert standardized.sizes["TIME"] == raw_dataset.sizes["time"]
 
     @pytest.mark.slow
-    def test_standardise_data_with_real_metadata(self):
+    def test_standardize_data_with_real_metadata(self):
         """Test that read.rapid() produces properly standardized data."""
         # Test that the new read API produces standardized data
         from amocatlas import read
@@ -99,7 +97,7 @@ class TestMetadataFunctions:
             "random_attr": "Some value",
         }
 
-        result = standardise.reorder_metadata(metadata)
+        result = standard.reorder_metadata(metadata)
         result_keys = list(result.keys())
 
         # Should preserve case-sensitive attributes exactly
@@ -116,7 +114,7 @@ class TestMetadataFunctions:
 
     def test_get_amocatlas_version(self):
         """Test version detection."""
-        version = standardise.get_dynamic_version()
+        version = standard.get_dynamic_version()
 
         # Should return a reasonable version string
         assert isinstance(version, str), (
@@ -139,7 +137,7 @@ class TestMetadataFunctions:
             coords={"time": pd.date_range("2020-01-01", periods=3)},
         )
 
-        result = standardise.standardize_time_coordinate(ds)
+        result = standard.to_standard_time(ds)
 
         # Should have TIME coordinate
         assert "TIME" in result.coords
@@ -161,7 +159,7 @@ class TestMetadataFunctions:
             "Acknowledgement": "Test Acknowledgement",
         }
 
-        result = standardise.clean_metadata(metadata)
+        result = standard.clean_metadata(metadata)
 
         # Should return a cleaned dictionary
         assert isinstance(result, dict)
@@ -185,14 +183,14 @@ class TestEdgeCases:
     """Tests for edge cases and error handling."""
 
     @pytest.mark.slow
-    def test_standardise_data_edge_case(self):
+    def test_standardize_data_edge_case(self):
         """Test standardization edge case with real rapid data."""
         # Use real rapid data since empty dataset needs metadata files
         from amocatlas import read
 
         rapid_data = read.rapid(raw=True)  # Raw data
 
-        result = standardise.standardise_data(rapid_data, file_name="moc_transports.nc")
+        result = standard.to_standard(rapid_data, file_name="moc_transports.nc")
 
         # Should still have basic standardization
         assert "processing_datasource" in result.attrs
@@ -200,7 +198,7 @@ class TestEdgeCases:
 
     def test_reorder_metadata_empty(self):
         """Test metadata reordering with empty metadata."""
-        result = standardise.reorder_metadata({})
+        result = standard.reorder_metadata({})
         assert result == {}
 
     def test_reorder_metadata_case_sensitivity(self):
@@ -212,7 +210,7 @@ class TestEdgeCases:
             "featureType": "timeSeries",  # correct case
         }
 
-        result = standardise.reorder_metadata(metadata)
+        result = standard.reorder_metadata(metadata)
 
         # Should preserve exact case for case-sensitive attributes
         assert result["Conventions"] == "CF-1.8"
@@ -234,7 +232,7 @@ class TestEdgeCases:
             # Mock git failure with the proper exception type that the function catches
             mock_run.side_effect = subprocess.SubprocessError("Git not found")
 
-            version = standardise.get_dynamic_version()
+            version = standard.get_dynamic_version()
 
             # Should still return something reasonable
             assert isinstance(version, str)
@@ -247,7 +245,7 @@ class TestConflictResolution:
     def test_wrong_hemisphere_latitude_keeps_source_and_warns(self):
         """A numeric mismatch keeps the source-of-truth value and warns, not longest."""
         with pytest.warns(UserWarning, match="Metadata conflict"):
-            result = standardise.resolve_metadata_conflict(
+            result = standard.resolve_metadata_conflict(
                 "geospatial_lat_min",
                 "26.5",
                 "-26.5",
@@ -261,7 +259,7 @@ class TestConflictResolution:
         """Numerically equal values resolve silently."""
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            result = standardise.resolve_metadata_conflict(
+            result = standard.resolve_metadata_conflict(
                 "geospatial_lat_min", "26.5", "26.50"
             )
         assert result == "26.5"
@@ -270,7 +268,7 @@ class TestConflictResolution:
     def test_date_mismatch_keeps_source_and_warns(self):
         """A genuine date mismatch keeps existing and warns."""
         with pytest.warns(UserWarning, match="Metadata conflict"):
-            result = standardise.resolve_metadata_conflict(
+            result = standard.resolve_metadata_conflict(
                 "time_coverage_end", "2024-05-18", "2020-12-31"
             )
         assert result == "2024-05-18"
@@ -279,7 +277,7 @@ class TestConflictResolution:
         """Dates that parse to the same instant resolve silently."""
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            result = standardise.resolve_metadata_conflict(
+            result = standard.resolve_metadata_conflict(
                 "time_coverage_start", "2004-02-15", "2004-02-15T00:00:00"
             )
         assert result == "2004-02-15"
@@ -297,7 +295,7 @@ class TestConflictResolution:
         ]:
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
-                result = standardise.resolve_metadata_conflict(
+                result = standard.resolve_metadata_conflict(
                     "time_coverage_end", existing, new
                 )
             assert result == existing
@@ -306,7 +304,7 @@ class TestConflictResolution:
     def test_different_calendar_day_still_warns(self):
         """A genuine multi-day difference (nominal YAML wrong by days) still conflicts."""
         with pytest.warns(UserWarning, match="Metadata conflict"):
-            result = standardise.resolve_metadata_conflict(
+            result = standard.resolve_metadata_conflict(
                 "time_coverage_start", "2004-04-06T00:00:00Z", "2004-04-01"
             )
         assert result == "2004-04-06T00:00:00Z"
@@ -314,20 +312,20 @@ class TestConflictResolution:
     def test_doi_mismatch_keeps_source_and_warns(self):
         """A differing identifier keeps existing and warns rather than using length."""
         with pytest.warns(UserWarning, match="Metadata conflict"):
-            result = standardise.resolve_metadata_conflict(
+            result = standard.resolve_metadata_conflict(
                 "doi", "10.5281/zenodo.1", "10.5281/zenodo.22222"
             )
         assert result == "10.5281/zenodo.1"
 
     def test_update_interval_not_misclassified_as_date(self):
         """A key containing the substring 'date' is not treated as a date field."""
-        assert standardise._classify_conflict_field("update_interval") == "text"
+        assert standard._classify_conflict_field("update_interval") == "text"
 
     def test_free_text_uses_longer_value_without_warning(self):
         """Free text keeps the longer value and does not warn (avoids noise)."""
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            result = standardise.resolve_metadata_conflict(
+            result = standard.resolve_metadata_conflict(
                 "description", "short", "a considerably longer description"
             )
         assert result == "a considerably longer description"
@@ -350,7 +348,7 @@ class TestTimeCoverageDerivation:
                 )
             }
         )
-        assert standardise._time_coverage_from_data(ds) == (
+        assert standard._time_coverage_from_data(ds) == (
             "2004-04-02T00:00:00Z",
             "2024-03-27T00:00:00Z",
         )
@@ -370,7 +368,7 @@ class TestTimeCoverageDerivation:
                 )
             }
         )
-        assert standardise._time_coverage_from_data(ds) == (
+        assert standard._time_coverage_from_data(ds) == (
             "2005-01-15T00:00:00Z",
             "2021-08-07T00:00:00Z",
         )
@@ -381,11 +379,11 @@ class TestTimeCoverageDerivation:
         import xarray as xr
 
         ds = xr.Dataset(coords={"TIME": ("TIME", np.array([1.0, 2.0]))})
-        assert standardise._time_coverage_from_data(ds) == (None, None)
+        assert standard._time_coverage_from_data(ds) == (None, None)
 
 
 class TestTimeCoordinate:
-    """TIME coordinate standardisation, including non-1970 epochs."""
+    """TIME coordinate standardization, including non-1970 epochs."""
 
     def test_parse_cf_time_units(self):
         """CF units strings parse into (pandas unit, origin); junk returns None.
@@ -393,41 +391,42 @@ class TestTimeCoordinate:
         A trailing UTC "Z" is stripped from the origin, because pandas' to_datetime
         rejects a timezone-aware origin when a unit is given (values are UTC regardless).
         """
-        assert standardise._parse_cf_time_units("days since 1950-01-01") == (
+        assert standard._parse_cf_time_units("days since 1950-01-01") == (
             "D",
             "1950-01-01",
         )
-        assert standardise._parse_cf_time_units(
-            "seconds since 1970-01-01T00:00:00Z"
-        ) == ("s", "1970-01-01T00:00:00")
-        assert standardise._parse_cf_time_units("hours since 2000-01-01") == (
+        assert standard._parse_cf_time_units("seconds since 1970-01-01T00:00:00Z") == (
+            "s",
+            "1970-01-01T00:00:00",
+        )
+        assert standard._parse_cf_time_units("hours since 2000-01-01") == (
             "h",
             "2000-01-01",
         )
-        assert standardise._parse_cf_time_units("garbage") is None
-        assert standardise._parse_cf_time_units("furlongs since 1900") is None
+        assert standard._parse_cf_time_units("garbage") is None
+        assert standard._parse_cf_time_units("furlongs since 1900") is None
 
-    def test_numeric_time_honours_declared_epoch(self):
+    def test_numeric_time_honors_declared_epoch(self):
         """A 'days since 1950-01-01' coordinate decodes to 1950, not 1970."""
         ds = xr.Dataset(coords={"TIME": ("TIME", [0.0, 1.0, 365.0])})
         ds["TIME"].attrs["units"] = "days since 1950-01-01"
-        out = standardise.standardize_time_coordinate(ds)
+        out = standard.to_standard_time(ds)
         assert pd.Timestamp(out["TIME"].values[0]) == pd.Timestamp("1950-01-01")
         assert pd.Timestamp(out["TIME"].values[1]) == pd.Timestamp("1950-01-02")
         assert pd.Timestamp(out["TIME"].values[2]) == pd.Timestamp("1951-01-01")
 
     def test_unknown_units_warn_and_fall_back(self):
-        """Unrecognised TIME units warn and fall back to seconds since 1970."""
+        """Unrecognized TIME units warn and fall back to seconds since 1970."""
         ds = xr.Dataset(coords={"TIME": ("TIME", [0.0, 1.0])})
         ds["TIME"].attrs["units"] = "weird units"
         with pytest.warns(UserWarning, match="not understood"):
-            out = standardise.standardize_time_coordinate(ds)
+            out = standard.to_standard_time(ds)
         assert pd.Timestamp(out["TIME"].values[0]) == pd.Timestamp("1970-01-01")
 
     def test_output_units_is_udunits_not_dtype_name(self):
-        """Standardised TIME reports a UDUNITS string, not the numpy dtype name."""
+        """Standardized TIME reports a UDUNITS string, not the numpy dtype name."""
         ds = xr.Dataset(coords={"TIME": ("TIME", [0.0, 1.0])})
         ds["TIME"].attrs["units"] = "seconds since 1970-01-01"
-        out = standardise.standardize_time_coordinate(ds)
+        out = standard.to_standard_time(ds)
         assert out["TIME"].attrs["units"] == "seconds since 1970-01-01T00:00:00Z"
         assert "datetime64" not in out["TIME"].attrs["units"]

@@ -1,6 +1,6 @@
 """AMOCatlas Data Format Conversion.
 
-This module provides functionality to convert standardised AMOCatlas data to the AC1 format
+This module provides functionality to convert standardized AMOCatlas data to the AC1 format
 following OceanSITES conventions and AC1 specifications.
 """
 
@@ -17,12 +17,12 @@ log = logger.log
 def to_AC1(
     ds: xr.Dataset, array_name: str = None, start_date: str = None, end_date: str = None
 ) -> list[xr.Dataset]:
-    """Convert standardised AMOCatlas dataset to AC1 format datasets.
+    """Convert standardized AMOCatlas dataset to AC1 format datasets.
 
     Parameters
     ----------
     ds : xr.Dataset
-        Standardised dataset from amocatlas.standardise
+        Standardized dataset from amocatlas.standard
     array_name : str, optional
         Array name (e.g., 'RAPID'). If None, will try to determine from dataset.
     start_date : str, optional
@@ -170,14 +170,14 @@ def _convert_component_transports(
     # Create new dataset structure
     ac1_ds = xr.Dataset()
 
-    # Copy time coordinate - validate units from standardise.py, assign axis based on standard_name
+    # Copy time coordinate - validate units from standard.py, assign axis based on standard_name
     time_data = ds["TIME"].values
     orig_attrs = ds["TIME"].attrs if ds["TIME"].attrs else {}
 
     # Validate that TIME has required units
     if "units" not in orig_attrs:
         raise ValueError(
-            "TIME coordinate is missing units attribute. Units should be assigned in standardise.py"
+            "TIME coordinate is missing units attribute. Units should be assigned in standard.py"
         )
 
     # Create fresh attributes to avoid encoding conflicts
@@ -218,7 +218,7 @@ def _convert_component_transports(
         },
     )
 
-    # Create TRANSPORT variable (N_COMPONENT, TIME) - validate units from standardise.py
+    # Create TRANSPORT variable (N_COMPONENT, TIME) - validate units from standard.py
     transport_data_list = []
 
     # Validate that all transport variables have the expected units
@@ -226,10 +226,10 @@ def _convert_component_transports(
         current_units = ds[var].attrs.get("units")
         if current_units is None:
             raise ValueError(
-                f"Variable {var} is missing units attribute. Units should be assigned in standardise.py"
+                f"Variable {var} is missing units attribute. Units should be assigned in standard.py"
             )
 
-        # Check for acceptable transport units (should be standardized in standardise.py)
+        # Check for acceptable transport units (should be standardized in standard.py)
         acceptable_units = [
             "sverdrup",
             "Sv",
@@ -237,10 +237,10 @@ def _convert_component_transports(
         ]  # Different acceptable formats
         if current_units not in acceptable_units:
             raise ValueError(
-                f"Variable {var} has units '{current_units}' but expected one of {acceptable_units}. Units should be standardized in standardise.py"
+                f"Variable {var} has units '{current_units}' but expected one of {acceptable_units}. Units should be standardized in standard.py"
             )
 
-        # All transport data values are used as-is (units are standardized in standardise.py)
+        # All transport data values are used as-is (units are standardized in standard.py)
         var_data = ds[var].values
         transport_data_list.append(var_data)
 
@@ -261,18 +261,18 @@ def _convert_component_transports(
 
     # Create MOC_TRANSPORT variable (TIME) - use the MOC index if available
     if "moc_mar_hc10" in ds.data_vars:
-        # Validate units from standardise.py
+        # Validate units from standard.py
         moc_data = ds["moc_mar_hc10"].values
         current_units = ds["moc_mar_hc10"].attrs.get("units")
 
         if current_units is None:
             raise ValueError(
-                "Variable moc_mar_hc10 is missing units attribute. Units should be assigned in standardise.py"
+                "Variable moc_mar_hc10 is missing units attribute. Units should be assigned in standard.py"
             )
 
         if current_units not in acceptable_units:
             raise ValueError(
-                f"Variable moc_mar_hc10 has units '{current_units}' but expected one of {acceptable_units}. Units should be standardized in standardise.py"
+                f"Variable moc_mar_hc10 has units '{current_units}' but expected one of {acceptable_units}. Units should be standardized in standard.py"
             )
 
         ac1_ds["MOC_TRANSPORT"] = xr.DataArray(
@@ -382,11 +382,11 @@ def _create_ac1_global_attributes(
         if attr in ds.attrs:
             attrs[attr] = ds.attrs[attr]
 
-    # contributor_id is already resolved by contributors.py during standardisation;
+    # contributor_id is already resolved by contributors.py during standardization;
     # do not re-derive it here (a single source of truth for ORCIDs).
 
     # Set default contributor role vocabulary if not present. G04 is the ISO 19115
-    # CI_RoleCode collection, matching the role terms standardise.py normalises to.
+    # CI_RoleCode collection, matching the role terms standard.py normalizes to.
     if "contributor_role_vocabulary" not in attrs:
         attrs["contributor_role_vocabulary"] = (
             "https://vocab.nerc.ac.uk/collection/G04/current/"

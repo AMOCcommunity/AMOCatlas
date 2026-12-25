@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://amoccommunity.github.io/amocatlas/amocvocab_draft.schema.json",
   "title": "amocvocab draft (staging)",
-  "description": "Working superset of amocvocab: every standardised short name served by the arrays, with a review_status and the observed per-array state. NOT published. Entries graduate into amocvocab.yml when review_status is 'ready' (validated strictly at that point by validate_draft). Loose by design so unreviewed stubs and in-progress decisions are valid.",
+  "description": "Working superset of amocvocab: every standardized short name served by the arrays, with a review_status and the observed per-array state. NOT published. Entries graduate into amocvocab.yml when review_status is 'ready' (validated strictly at that point by validate_draft). Loose by design so unreviewed stubs and in-progress decisions are valid.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "quantities"],

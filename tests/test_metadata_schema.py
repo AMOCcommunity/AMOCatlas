@@ -3,10 +3,10 @@
 Every ``amocatlas/metadata/<array>.yml`` file is validated against
 ``amocatlas/metadata/array_schema.json``. The schema uses closed key sets
 (``additionalProperties: false``) so that typos and unmapped keys — which the
-standardiser would otherwise silently ignore — fail loudly here instead.
+standardizer would otherwise silently ignore — fail loudly here instead.
 
 A second test asserts the schema's allowed ``metadata`` keys stay a superset of
-the canonical attributes and recognised aliases defined in ``defaults.py``, so
+the canonical attributes and recognized aliases defined in ``defaults.py``, so
 the schema cannot drift out of sync with the code.
 """
 

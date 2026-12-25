@@ -13,7 +13,7 @@ import xarray as xr
 # Use Agg backend for testing (no display needed)
 matplotlib.use("Agg")
 
-from amocatlas import logger, plotters, readers, standardise
+from amocatlas import logger, plotters, readers, standard
 
 logger.disable_logging()
 
@@ -24,15 +24,13 @@ def sample_dataset() -> xr.Dataset:
     try:
         # Load real RAPID sample data (same as demo notebooks)
         ds_rapid = readers.load_sample_dataset()
-        ds_standardised = standardise.standardise_rapid(
-            ds_rapid, ds_rapid.attrs["source_file"]
-        )
+        ds_standardized = standard.to_standard(ds_rapid, ds_rapid.attrs["source_file"])
     except Exception:
         # Fallback to synthetic data if sample data not available
         time = pd.date_range("2020-01-01", periods=100, freq="D")
         data = np.random.randn(100)
 
-        ds_standardised = xr.Dataset(
+        ds_standardized = xr.Dataset(
             {
                 "moc_mar_hc10": (
                     ["TIME"],
@@ -49,7 +47,7 @@ def sample_dataset() -> xr.Dataset:
             },
         )
 
-    return ds_standardised
+    return ds_standardized
 
 
 @pytest.fixture
@@ -395,13 +393,11 @@ def test_plot_with_real_data() -> None:
     try:
         # Load real sample data
         ds_rapid = readers.load_sample_dataset()
-        ds_standardised = standardise.standardise_rapid(
-            ds_rapid, ds_rapid.attrs["source_file"]
-        )
+        ds_standardized = standard.to_standard(ds_rapid, ds_rapid.attrs["source_file"])
 
         # Test plotting
         fig, ax = plotters.plot_amoc_timeseries(
-            data=[ds_standardised],
+            data=[ds_standardized],
             varnames=["moc_mar_hc10"],
             labels=["RAPID"],
             title="RAPID Test Plot",

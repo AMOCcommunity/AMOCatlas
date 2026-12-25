@@ -3,7 +3,7 @@ About AMOCatlas
 
 **What is this?**
 
-AMOCatlas is a Python package for loading data on the Atlantic Meridional Overturning Circulation (AMOC), from both in-situ observing arrays and blended or estimated products. It gives you a single way to access data from different programmes around the Atlantic.
+AMOCatlas is a Python package for loading data on the Atlantic Meridional Overturning Circulation (AMOC), from both in-situ observing arrays and blended or estimated products. It gives you a single way to access data from different programs around the Atlantic.
 
 **Why AMOC?**
 
@@ -44,7 +44,7 @@ AMOCatlas serves two kinds of source. *Observing arrays* are direct in-situ meas
 * Load data from any of these sources with just a few lines of code
 * Compare data across different locations
 * Make plots with consistent styling
-* Access both raw datasets (with original variable names) and standardised datasets (for ease of use between different sources).
+* Access both raw datasets (with original variable names) and standardized datasets (for ease of use between different sources).
 * Get logs of what data was downloaded and processed
 
 The package handles downloading, caching, and organizing the data so you can focus on the science.  Note that if the web-based locations of the original datasets change, that links may break.  Please then raise an issue (see below) or try a fix yourself (see developer guide).

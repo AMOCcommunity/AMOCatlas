@@ -9,9 +9,9 @@
 
 **One Python API for loading and comparing AMOC transport datasets — from moored observing arrays to satellite/Argo-based estimates — with consistent variable names, units, and metadata.**
 
-AMOCatlas provides unified access to data on the Atlantic Meridional Overturning Circulation (AMOC), which transports heat northward in the Atlantic and is a key component of the climate system. It spans both in-situ observing arrays (RAPID, OSNAP, MOVE, SAMBA, …) and blended or estimation-based products (satellite altimetry, Argo, and reanalysis-derived estimates). Instead of hand-parsing a different file format for each source, you load any of 20 datasets through one interface and get back standardised, analysis-ready `xarray` datasets.
+AMOCatlas provides unified access to data on the Atlantic Meridional Overturning Circulation (AMOC), which transports heat northward in the Atlantic and is a key component of the climate system. It spans both in-situ observing arrays (RAPID, OSNAP, MOVE, SAMBA, …) and blended or estimation-based products (satellite altimetry, Argo, and reanalysis-derived estimates). Instead of hand-parsing a different file format for each source, you load any of 20 datasets through one interface and get back standardized, analysis-ready `xarray` datasets.
 
-AMOCatlas does not alter the underlying data. It re-serves the same values as the source publications, adding standardised units, variable names, attribution, and provenance metadata — so the numbers you analyse are the numbers you would cite from the original dataset.
+AMOCatlas does not alter the underlying data. It re-serves the same values as the source publications, adding standardized units, variable names, attribution, and provenance metadata — so the numbers you analyze are the numbers you would cite from the original dataset.
 
 <div align="center">
   <img src="docs/source/_static/paperfigs/amoc_multi_array_overlaid.png" alt="Atlantic Meridional Overturning Circulation time series from multiple observing arrays plotted on the same coordinate system: OSNAP (subpolar North Atlantic), RAPID (26°N), MOVE (16°N) and SAMBA (34.5°S), showing MOC transport in Sverdrups across Atlantic latitudes." width="600"/>
@@ -116,7 +116,7 @@ This installs amocatlas locally. The `-e` ensures that any edits you make in the
 
 ## Quick Start
 
-The `read` namespace returns a single standardised `xarray` dataset per array, downloading and caching on the first call:
+The `read` namespace returns a single standardized `xarray` dataset per array, downloading and caching on the first call:
 
 ```python
 from amocatlas import read
@@ -132,7 +132,7 @@ Common options:
 ```python
 read.osnap(version="2025")  # select a version where multiple exist
 read.rapid(all_files=True)  # list of all files for an array, not just the standard one
-read.rapid(raw=True)  # original upstream format, without standardisation
+read.rapid(raw=True)  # original upstream format, without standardization
 ```
 
 The legacy string-based API and small bundled samples remain available:
@@ -206,7 +206,7 @@ amocatlas/
 │   └── axmoc22s.py          # MOC and MHT (22.5°S)
 │
 ├── metadata/                # YAML metadata files for standardization
-├── standardise.py           # Data standardization functions
+├── standard.py              # Data standardization functions
 ├── contributors.py          # Contributor/institution standardization & consolidation
 ├── convert.py               # Conversion to the AC1 output format
 ├── compliance_checker.py    # AC1 format compliance checking
