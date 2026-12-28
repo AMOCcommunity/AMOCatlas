@@ -333,6 +333,17 @@ institutions:
     id_url: "https://edmo.seadatanet.org/report/2452"
     website: "https://www.iap.ac.cn"
 
+  "1434":  # University of Washington, School of Oceanography
+    standard_name: "University of Washington (School of Oceanography)"
+    name_variants:
+      - "University of Washington, School of Oceanography"
+      - "University of Washington School of Oceanography"
+      - "School of Oceanography, University of Washington"
+      - "School of Oceanography University of Washington Seattle, WA 98195-5351"
+      - "UW School of Oceanography"
+    country: "USA"
+    id_url: "https://edmo.seadatanet.org/report/1434"
+
 
 
 # Example usage:
