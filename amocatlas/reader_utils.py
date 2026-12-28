@@ -406,7 +406,7 @@ class ReaderUtils:
                 track_added_attrs=True,
             )
             return dataset, attr_changes
-        dataset = ReaderUtils.attach_standard_metadata(
+        return ReaderUtils.attach_standard_metadata(
             dataset,
             file,
             file_path,
@@ -414,4 +414,3 @@ class ReaderUtils:
             file_metadata,
             datasource_id=datasource_id,
         )
-        return dataset

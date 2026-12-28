@@ -1,7 +1,6 @@
 """Tests for AMOCatlas AC1 compliance checker functionality."""
 
-import os
-import tempfile
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -136,13 +135,9 @@ def valid_ac1_dataset() -> xr.Dataset:
 
 
 @pytest.fixture
-def temp_netcdf_file(valid_ac1_dataset: xr.Dataset) -> str:
+def temp_netcdf_file(valid_ac1_dataset: xr.Dataset, tmp_path: Path) -> Path:
     """Create a temporary NetCDF file with valid AC1 dataset."""
-    # Create proper OceanSITES filename in temp directory
-    temp_dir = tempfile.gettempdir()
-    proper_name = os.path.join(
-        temp_dir, "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-    )
+    proper_name = tmp_path / "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
 
     # Remove manual units from TIME to avoid encoding conflicts
     ds = valid_ac1_dataset.copy()
@@ -156,17 +151,13 @@ def temp_netcdf_file(valid_ac1_dataset: xr.Dataset) -> str:
     }
 
     ds.to_netcdf(proper_name, format="NETCDF4_CLASSIC")
-    yield proper_name
-
-    # Cleanup
-    if os.path.exists(proper_name):
-        os.unlink(proper_name)
+    return proper_name
 
 
 class TestComplianceChecker:
     """Test compliance checker functionality."""
 
-    def test_valid_file_passes(self, temp_netcdf_file: str) -> None:
+    def test_valid_file_passes(self, temp_netcdf_file: Path) -> None:
         """Test that a valid AC1 file passes compliance check."""
         result = compliance_checker.validate_ac1_file(temp_netcdf_file)
 
@@ -175,7 +166,7 @@ class TestComplianceChecker:
         assert len(result.errors) == 0
 
     def test_missing_required_global_attributes(
-        self, valid_ac1_dataset: xr.Dataset
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
     ) -> None:
         """Test detection of missing required global attributes."""
         # Load actual AC1 file and modify it
@@ -188,47 +179,43 @@ class TestComplianceChecker:
 
         # Use proper OceanSITES filename pattern
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "Missing required global attribute: title" in error
-                for error in result.errors
-            )
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
+        assert not result.passed
+        assert any(
+            "Missing required global attribute: title" in error
+            for error in result.errors
+        )
+        ds_modified.close()
 
-    def test_invalid_filename_pattern(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_invalid_filename_pattern(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test detection of invalid filename patterns."""
         # Load actual AC1 file
         ds = xr.open_dataset(TEST_AC1_FILE)
 
         # Use invalid filename pattern
         filename = "invalid_filename.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "does not match OceanSITES pattern" in error
-                or "Filename must follow OceanSITES pattern" in error
-                for error in result.errors
-            )
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds.close()
+        assert not result.passed
+        assert any(
+            "does not match OceanSITES pattern" in error
+            or "Filename must follow OceanSITES pattern" in error
+            for error in result.errors
+        )
+        ds.close()
 
-    def test_missing_required_dimensions(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_missing_required_dimensions(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test detection of missing required dimensions."""
         # Load actual AC1 file and remove TIME dimension
         ds = xr.open_dataset(TEST_AC1_FILE)
@@ -238,20 +225,18 @@ class TestComplianceChecker:
         ds.close()
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_no_time.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_no_time.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any("TIME dimension is required" in error for error in result.errors)
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_no_time.close()
+        assert not result.passed
+        assert any("TIME dimension is required" in error for error in result.errors)
+        ds_no_time.close()
 
-    def test_missing_variable_attributes(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_missing_variable_attributes(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test detection of missing variable attributes."""
         # Load actual AC1 file and modify it
         ds = xr.open_dataset(TEST_AC1_FILE)
@@ -262,24 +247,20 @@ class TestComplianceChecker:
         del ds_modified["TRANSPORT"].attrs["long_name"]
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "TRANSPORT missing required attribute: long_name" in error
-                for error in result.errors
-            )
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
+        assert not result.passed
+        assert any(
+            "TRANSPORT missing required attribute: long_name" in error
+            for error in result.errors
+        )
+        ds_modified.close()
 
     def test_datetime_coordinate_units_not_required(
-        self, valid_ac1_dataset: xr.Dataset
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
     ) -> None:
         """Test that TIME coordinate doesn't require manual units attribute."""
         ds = valid_ac1_dataset.copy()
@@ -287,28 +268,26 @@ class TestComplianceChecker:
         if "units" in ds["TIME"].attrs:
             del ds["TIME"].attrs["units"]
 
-        with tempfile.NamedTemporaryFile(
-            suffix="_OS_RAPID_20040402-20040403_DPR_transports_T12H.nc", delete=False
-        ) as tmp:
-            ds.encoding["TIME"] = {
-                "units": "seconds since 1970-01-01T00:00:00Z",
-                "calendar": "gregorian",
-            }
-            ds.to_netcdf(tmp.name, format="NETCDF4_CLASSIC")
+        filepath = tmp_path / "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
+        ds.encoding["TIME"] = {
+            "units": "seconds since 1970-01-01T00:00:00Z",
+            "calendar": "gregorian",
+        }
+        ds.to_netcdf(filepath, format="NETCDF4_CLASSIC")
 
-            result = compliance_checker.validate_ac1_file(tmp.name)
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            # Should pass - datetime coordinates don't need manual units
-            time_units_errors = [
-                error for error in result.errors if "TIME" in error and "units" in error
-            ]
-            assert len(time_units_errors) == 0, (
-                f"TIME should not require manual units. Errors: {time_units_errors}"
-            )
+        # Should pass - datetime coordinates don't need manual units
+        time_units_errors = [
+            error for error in result.errors if "TIME" in error and "units" in error
+        ]
+        assert len(time_units_errors) == 0, (
+            f"TIME should not require manual units. Errors: {time_units_errors}"
+        )
 
-        os.unlink(tmp.name)
-
-    def test_unitless_variables_allowed(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_unitless_variables_allowed(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test that descriptive variables don't require units."""
         ds = valid_ac1_dataset.copy()
         # TRANSPORT_NAME and TRANSPORT_DESCRIPTION should not require units
@@ -317,41 +296,39 @@ class TestComplianceChecker:
         if "units" in ds["TRANSPORT_DESCRIPTION"].attrs:
             del ds["TRANSPORT_DESCRIPTION"].attrs["units"]
 
-        with tempfile.NamedTemporaryFile(
-            suffix="_OS_RAPID_20040402-20040403_DPR_transports_T12H.nc", delete=False
-        ) as tmp:
-            if "units" in ds["TIME"].attrs:
-                del ds["TIME"].attrs["units"]
-            ds.encoding["TIME"] = {
-                "units": "seconds since 1970-01-01T00:00:00Z",
-                "calendar": "gregorian",
-            }
-            ds.to_netcdf(tmp.name, format="NETCDF4_CLASSIC")
+        filepath = tmp_path / "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
+        if "units" in ds["TIME"].attrs:
+            del ds["TIME"].attrs["units"]
+        ds.encoding["TIME"] = {
+            "units": "seconds since 1970-01-01T00:00:00Z",
+            "calendar": "gregorian",
+        }
+        ds.to_netcdf(filepath, format="NETCDF4_CLASSIC")
 
-            result = compliance_checker.validate_ac1_file(tmp.name)
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            # Should not require units for descriptive variables
-            name_units_errors = [
-                error
-                for error in result.errors
-                if "TRANSPORT_NAME" in error and "units" in error
-            ]
-            desc_units_errors = [
-                error
-                for error in result.errors
-                if "TRANSPORT_DESCRIPTION" in error and "units" in error
-            ]
+        # Should not require units for descriptive variables
+        name_units_errors = [
+            error
+            for error in result.errors
+            if "TRANSPORT_NAME" in error and "units" in error
+        ]
+        desc_units_errors = [
+            error
+            for error in result.errors
+            if "TRANSPORT_DESCRIPTION" in error and "units" in error
+        ]
 
-            assert len(name_units_errors) == 0, (
-                f"TRANSPORT_NAME should not require units. Errors: {name_units_errors}"
-            )
-            assert len(desc_units_errors) == 0, (
-                f"TRANSPORT_DESCRIPTION should not require units. Errors: {desc_units_errors}"
-            )
+        assert len(name_units_errors) == 0, (
+            f"TRANSPORT_NAME should not require units. Errors: {name_units_errors}"
+        )
+        assert len(desc_units_errors) == 0, (
+            f"TRANSPORT_DESCRIPTION should not require units. Errors: {desc_units_errors}"
+        )
 
-        os.unlink(tmp.name)
-
-    def test_invalid_data_mode(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_invalid_data_mode(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test detection of invalid data_mode values."""
         # Load actual AC1 file and modify it
         ds = xr.open_dataset(TEST_AC1_FILE)
@@ -361,23 +338,21 @@ class TestComplianceChecker:
         ds_modified.attrs["data_mode"] = "INVALID"
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "data_mode must be one of ['R', 'P', 'D']" in error
-                for error in result.errors
-            )
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
+        assert not result.passed
+        assert any(
+            "data_mode must be one of ['R', 'P', 'D']" in error
+            for error in result.errors
+        )
+        ds_modified.close()
 
-    def test_invalid_qc_indicator(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_invalid_qc_indicator(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test detection of invalid QC_indicator values."""
         # Load actual AC1 file and modify it
         ds = xr.open_dataset(TEST_AC1_FILE)
@@ -387,22 +362,18 @@ class TestComplianceChecker:
         ds_modified.attrs["QC_indicator"] = "invalid"
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "QC_indicator must be one of" in error for error in result.errors
-            )
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
+        assert not result.passed
+        assert any("QC_indicator must be one of" in error for error in result.errors)
+        ds_modified.close()
 
-    def test_invalid_date_format(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_invalid_date_format(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test detection of invalid date formats."""
         # Load actual AC1 file and modify it
         ds = xr.open_dataset(TEST_AC1_FILE)
@@ -412,23 +383,21 @@ class TestComplianceChecker:
         ds_modified.attrs["date_created"] = "2025-10-05T14:30:00Z"  # Wrong format
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "date_created must use format YYYYmmddTHHMMss" in error
-                for error in result.errors
-            )
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
+        assert not result.passed
+        assert any(
+            "date_created must use format YYYYmmddTHHMMss" in error
+            for error in result.errors
+        )
+        ds_modified.close()
 
-    def test_invalid_orcid_format(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_invalid_orcid_format(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test detection of invalid ORCID formats."""
         # Load actual AC1 file and modify it
         ds = xr.open_dataset(TEST_AC1_FILE)
@@ -438,20 +407,18 @@ class TestComplianceChecker:
         ds_modified.attrs["contributor_id"] = "https://orcid.org/invalid-format"
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any("Invalid ORCID format" in error for error in result.errors)
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
+        assert not result.passed
+        assert any("Invalid ORCID format" in error for error in result.errors)
+        ds_modified.close()
 
-    def test_missing_conventions(self, valid_ac1_dataset: xr.Dataset) -> None:
+    def test_missing_conventions(
+        self, valid_ac1_dataset: xr.Dataset, tmp_path: Path
+    ) -> None:
         """Test detection of missing conventions."""
         # Load actual AC1 file and modify it
         ds = xr.open_dataset(TEST_AC1_FILE)
@@ -461,25 +428,20 @@ class TestComplianceChecker:
         ds_modified.attrs["Conventions"] = "CF-1.8"  # Missing OceanSITES and ACDD
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "Conventions must include 'OceanSITES-1.4'" in error
-                for error in result.errors
-            )
-            assert any(
-                "Conventions must include 'ACDD-1.3'" in error
-                for error in result.errors
-            )
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
+        assert not result.passed
+        assert any(
+            "Conventions must include 'OceanSITES-1.4'" in error
+            for error in result.errors
+        )
+        assert any(
+            "Conventions must include 'ACDD-1.3'" in error for error in result.errors
+        )
+        ds_modified.close()
 
 
 class TestValidationResult:
@@ -514,27 +476,21 @@ class TestValidationResult:
 class TestErrorHandling:
     """Test error handling and edge cases."""
 
-    def test_invalid_netcdf_file(self) -> None:
+    def test_invalid_netcdf_file(self, tmp_path: Path) -> None:
         """Test validation of invalid NetCDF file."""
         # Create a non-NetCDF file with proper naming
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            # Write invalid content
-            with open(filepath, "w") as f:
-                f.write("This is not a NetCDF file")
+        # Write invalid content
+        filepath.write_text("This is not a NetCDF file")
 
-            result = compliance_checker.validate_ac1_file(filepath)
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any("Failed to open NetCDF file" in error for error in result.errors)
+        assert not result.passed
+        assert any("Failed to open NetCDF file" in error for error in result.errors)
 
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-
-    def test_invalid_filename_dates(self) -> None:
+    def test_invalid_filename_dates(self, tmp_path: Path) -> None:
         """Test validation with invalid date format in filename."""
         ds = xr.open_dataset(TEST_AC1_FILE)
         ds_copy = ds.copy()
@@ -542,23 +498,18 @@ class TestErrorHandling:
 
         # Create filename with invalid date format
         filename = "OS_RAPID_20040432-20040403_DPR_transports_T12H.nc"  # 32nd day doesn't exist
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_copy.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_copy.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "Invalid date format in filename" in error for error in result.errors
-            )
+        assert not result.passed
+        assert any(
+            "Invalid date format in filename" in error for error in result.errors
+        )
+        ds_copy.close()
 
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_copy.close()
-
-    def test_start_date_after_end_date(self) -> None:
+    def test_start_date_after_end_date(self, tmp_path: Path) -> None:
         """Test validation when start date is after end date."""
         ds = xr.open_dataset(TEST_AC1_FILE)
         ds_copy = ds.copy()
@@ -566,24 +517,19 @@ class TestErrorHandling:
 
         # Create filename with start date after end date
         filename = "OS_RAPID_20040405-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_copy.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_copy.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            assert any(
-                "Start date" in error and "must be <= end date" in error
-                for error in result.errors
-            )
+        assert not result.passed
+        assert any(
+            "Start date" in error and "must be <= end date" in error
+            for error in result.errors
+        )
+        ds_copy.close()
 
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_copy.close()
-
-    def test_non_standard_units_warning(self) -> None:
+    def test_non_standard_units_warning(self, tmp_path: Path) -> None:
         """Test that non-standard units generate warnings."""
         ds = xr.open_dataset(TEST_AC1_FILE)
         ds_modified = ds.copy()
@@ -598,24 +544,17 @@ class TestErrorHandling:
         )
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            # Should still pass but have warnings
-            assert result.passed or len(result.warnings) > 0
-            assert any(
-                "Unknown standard_name" in warning for warning in result.warnings
-            )
+        # Should still pass but have warnings
+        assert result.passed or len(result.warnings) > 0
+        assert any("Unknown standard_name" in warning for warning in result.warnings)
+        ds_modified.close()
 
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
-
-    def test_units_validation_multiple_acceptable(self) -> None:
+    def test_units_validation_multiple_acceptable(self, tmp_path: Path) -> None:
         """Test units validation with multiple acceptable units."""
         ds = xr.open_dataset(TEST_AC1_FILE)
         ds_modified = ds.copy()
@@ -626,26 +565,21 @@ class TestErrorHandling:
             ds_modified["TRANSPORT"].attrs["units"] = "wrong_units"
 
         filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds_modified.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            assert not result.passed
-            # Should have error about non-compliant units
-            assert any("Non-compliant units" in error for error in result.errors)
-
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-            ds_modified.close()
+        assert not result.passed
+        # Should have error about non-compliant units
+        assert any("Non-compliant units" in error for error in result.errors)
+        ds_modified.close()
 
 
 class TestSpecificValidations:
     """Test specific validation functions."""
 
-    def test_unknown_file_type_detection(self) -> None:
+    def test_unknown_file_type_detection(self, tmp_path: Path) -> None:
         """Test handling of unknown file types."""
         # Create dataset with minimal structure that doesn't match known patterns
         ds = xr.Dataset(
@@ -662,20 +596,15 @@ class TestSpecificValidations:
 
         # Use filename that doesn't match specific patterns
         filename = "OS_UNKNOWN_20040402-20040403_DPR_unknown_T12H.nc"
-        filepath = os.path.join(tempfile.gettempdir(), filename)
+        filepath = tmp_path / filename
 
-        try:
-            ds.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-            result = compliance_checker.validate_ac1_file(filepath)
+        ds.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+        result = compliance_checker.validate_ac1_file(filepath)
 
-            # May pass or fail, but should handle unknown file type gracefully
-            assert isinstance(result, compliance_checker.ValidationResult)
+        # May pass or fail, but should handle unknown file type gracefully
+        assert isinstance(result, compliance_checker.ValidationResult)
 
-        finally:
-            if os.path.exists(filepath):
-                os.unlink(filepath)
-
-    def test_dimension_validation_errors(self) -> None:
+    def test_dimension_validation_errors(self, tmp_path: Path) -> None:
         """Test dimension validation edge cases."""
         ds = xr.open_dataset(TEST_AC1_FILE)
         ds_modified = ds.copy()
@@ -694,18 +623,13 @@ class TestSpecificValidations:
             ds_no_time = xr.Dataset(new_data, attrs=ds_modified.attrs)
 
             filename = "OS_RAPID_20040402-20040403_DPR_transports_T12H.nc"
-            filepath = os.path.join(tempfile.gettempdir(), filename)
+            filepath = tmp_path / filename
 
-            try:
-                ds_no_time.to_netcdf(filepath, format="NETCDF4_CLASSIC")
-                result = compliance_checker.validate_ac1_file(filepath)
+            ds_no_time.to_netcdf(filepath, format="NETCDF4_CLASSIC")
+            result = compliance_checker.validate_ac1_file(filepath)
 
-                assert not result.passed
-                # Should have error about missing TIME dimension
-
-            finally:
-                if os.path.exists(filepath):
-                    os.unlink(filepath)
+            assert not result.passed
+            # Should have error about missing TIME dimension
 
         ds_modified.close()
 

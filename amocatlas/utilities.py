@@ -10,7 +10,6 @@ This module provides shared utility functions including:
 
 import hashlib
 import json
-import os
 import re
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -110,7 +109,7 @@ def get_data_dir() -> Path:
 
 
 def apply_defaults(default_source: str, default_files: list[str]) -> Callable:
-    """Decorator to apply default values for 'source' and 'file_list' parameters if they are None.
+    """Apply default values for 'source' and 'file_list' when they are None (decorator).
 
     Parameters
     ----------
@@ -146,8 +145,9 @@ def apply_defaults(default_source: str, default_files: list[str]) -> Callable:
 
 
 def collapse_whitespace(attrs: dict) -> dict:
-    """Replace non-breaking & other unusual whitespace in every string attr value
-    with a normal ASCII space, and collapse runs of whitespace down to one space.
+    """Replace non-breaking & other unusual whitespace in string attribute values.
+
+    Each is replaced by a normal ASCII space, and runs of whitespace collapse to one space.
     """
     ws_pattern = re.compile(r"\s+")
     cleaned = {}
@@ -261,8 +261,9 @@ def safe_update_attrs(
     overwrite: bool = False,
     verbose: bool = True,
 ) -> xr.Dataset:
-    """Safely update attributes of an xarray Dataset without overwriting existing keys,
-    unless explicitly allowed.
+    """Safely update attributes of an xarray Dataset without overwriting existing keys.
+
+    Existing keys are overwritten only if ``overwrite`` is True.
 
     Parameters
     ----------
@@ -282,13 +283,12 @@ def safe_update_attrs(
 
     """
     for key, value in new_attrs.items():
-        if key in ds.attrs:
-            if not overwrite:
-                if verbose:
-                    log_debug(
-                        f"Attribute '{key}' already exists in dataset attrs and will not be overwritten.",
-                    )
-                continue  # Skip assignment
+        if key in ds.attrs and not overwrite:
+            if verbose:
+                log_debug(
+                    f"Attribute '{key}' already exists in dataset attrs and will not be overwritten.",
+                )
+            continue  # Skip assignment
         ds.attrs[key] = value
 
     return ds
@@ -521,18 +521,18 @@ def download_file(
             with requests.get(url, stream=True, timeout=DOWNLOAD_TIMEOUT) as response:
                 response.raise_for_status()
                 response_headers = dict(response.headers)
-                with open(part_file, "wb") as f:
+                with part_file.open("wb") as f:
                     for chunk in response.iter_content(chunk_size=8192):
                         f.write(chunk)
         else:
             # FTP download
             with FTP(parsed_url.netloc, timeout=DOWNLOAD_TIMEOUT[1]) as ftp:
                 ftp.login()  # anonymous login
-                with open(part_file, "wb") as f:
+                with part_file.open("wb") as f:
                     ftp.retrbinary(f"RETR {parsed_url.path}", f.write)
 
         # Atomic promotion of the completed download (same directory -> same filesystem).
-        os.replace(part_file, local_filename)
+        part_file.replace(local_filename)
     except BaseException:
         part_file.unlink(missing_ok=True)
         raise
@@ -552,7 +552,7 @@ def _write_provenance_sidecar(
     """
     try:
         digest = hashlib.sha256()
-        with open(local_filename, "rb") as f:
+        with local_filename.open("rb") as f:
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 digest.update(chunk)
         provenance = {
@@ -571,8 +571,8 @@ def _write_provenance_sidecar(
             provenance["last_modified"] = last_modified
         sidecar = local_filename.with_name(local_filename.name + PROVENANCE_SUFFIX)
         sidecar.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
-    except OSError as e:
-        log_debug("Could not write provenance sidecar for %s: %s", local_filename, e)
+    except OSError as exc:
+        log_debug("Could not write provenance sidecar for %s: %s", local_filename, exc)
 
 
 def read_provenance(file_path: str | Path) -> dict | None:
@@ -629,7 +629,7 @@ def parse_ascii_header(
     column_names: list[str] = []
     header_line_count: int = 0
 
-    with open(file_path) as file:
+    with Path(file_path).open() as file:
         for line in file:
             line = line.strip()
             header_line_count += 1
@@ -690,11 +690,11 @@ def find_data_start(file_path: str) -> int:
         If no data-like lines are found in the file.
 
     """
-    with open(file_path, encoding="latin-1") as f:
-        for i, line in enumerate(f):
+    with Path(file_path).open(encoding="latin-1") as f:
+        for line_idx, line in enumerate(f):
             line = line.strip()
             if line and line[0].isdigit():
-                return i
+                return line_idx
     raise ValueError("No data lines found")
 
 

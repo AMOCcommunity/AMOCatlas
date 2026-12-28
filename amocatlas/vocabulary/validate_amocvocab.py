@@ -63,13 +63,13 @@ def load_yaml(path: Path) -> dict:
     """Load a YAML file for validation (read-only; round-trip not needed)."""
     import yaml
 
-    with open(path, encoding="utf-8") as fh:
+    with path.open(encoding="utf-8") as fh:
         return yaml.safe_load(fh)
 
 
 def load_schema(path: Path) -> dict:
     """Load the JSON Schema document."""
-    with open(path, encoding="utf-8") as fh:
+    with path.open(encoding="utf-8") as fh:
         return json.load(fh)
 
 
@@ -118,7 +118,7 @@ def load_cf_subset(path: Path) -> tuple[dict[str, str], set[str]]:
     Same return shape as ``load_cf_table``: a name -> canonical-units map (aliases
     resolved) and the set of all valid names (entry ids plus alias ids).
     """
-    with open(path, encoding="utf-8") as fh:
+    with path.open(encoding="utf-8") as fh:
         data = json.load(fh)
     canonical: dict[str, str] = dict(data.get("entries") or {})
     aliases: dict[str, str] = dict(data.get("aliases") or {})

@@ -116,7 +116,7 @@ def _return_single_or_list(
     all_files: bool,
     file_list: str | list[str] | None = None,
 ) -> xr.Dataset | list[xr.Dataset]:
-    """Helper function to return single dataset or list based on user's request.
+    """Return a single dataset or a list, based on the user's request.
 
     Parameters
     ----------
@@ -199,17 +199,18 @@ def _validate_file_selection_params(
         provided_params.append("file_list")
 
     # Check for conflicting combinations
-    if len(provided_params) > 1:
-        if "all_files=True" in provided_params and "file_list" in provided_params:
-            # Check if file_list matches all available files (order doesn't matter)
-            file_list_normalized = (
-                file_list if isinstance(file_list, list) else [file_list]
+    if (
+        len(provided_params) > 1
+        and "all_files=True" in provided_params
+        and "file_list" in provided_params
+    ):
+        # Check if file_list matches all available files (order doesn't matter)
+        file_list_normalized = file_list if isinstance(file_list, list) else [file_list]
+        if set(file_list_normalized) != set(available_files):
+            raise ValueError(
+                f"all_files=True conflicts with file_list. "
+                f"Expected all files {available_files}, got {file_list_normalized}"
             )
-            if set(file_list_normalized) != set(available_files):
-                raise ValueError(
-                    f"all_files=True conflicts with file_list. "
-                    f"Expected all files {available_files}, got {file_list_normalized}"
-                )
 
     # Resolve effective parameters
     if all_files:

@@ -805,15 +805,16 @@ class AC1ComplianceChecker:
 
                 # Only check non-NaN values
                 valid_data = var.values[~np.isnan(var.values)]
-                if len(valid_data) > 0:
-                    if np.any(valid_data < valid_min) or np.any(valid_data > valid_max):
-                        result.warnings.append(
-                            f"Variable {var_name} has values outside valid range [{valid_min}, {valid_max}]"
-                        )
+                if len(valid_data) > 0 and (
+                    np.any(valid_data < valid_min) or np.any(valid_data > valid_max)
+                ):
+                    result.warnings.append(
+                        f"Variable {var_name} has values outside valid range [{valid_min}, {valid_max}]"
+                    )
 
 
 def validate_ac1_file(filepath: str, array_specs: dict = None) -> ValidationResult:
-    """Convenience function to validate an AC1 file.
+    """Validate an AC1 file.
 
     Parameters
     ----------

@@ -306,10 +306,7 @@ def generate_standardized_variables_table(
 
         # Use most common or first available
         long_name = long_names[0] if long_names else ""
-        if descriptions and descriptions[0]:
-            description = descriptions[0]
-        else:
-            description = long_name
+        description = descriptions[0] if descriptions and descriptions[0] else long_name
 
         units = units_list[0] if units_list else ""
         standard_name = standard_names[0] if standard_names else ""

@@ -1,6 +1,5 @@
 """Tests for amocatlas.utilities module."""
 
-import os
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -8,7 +7,6 @@ from typing import Any
 import pandas as pd
 import pytest
 import xarray as xr
-import yaml
 
 from amocatlas import logger, utilities
 
@@ -215,25 +213,20 @@ def test_normalize_whitespace() -> None:
     assert result["normal_attr"] == "normal_value"
 
 
-def test_resolve_file_path_local() -> None:
+def test_resolve_file_path_local(tmp_path: Path) -> None:
     """Test resolving local file paths."""
-    with tempfile.NamedTemporaryFile(suffix=".nc", delete=False) as tmp:
-        tmp_path = tmp.name
-        tmp.write(b"test data")
+    local_file = tmp_path / "local.nc"
+    local_file.write_bytes(b"test data")
 
-    try:
-        # Test local file
-        result = utilities.resolve_file_path(
-            file_name=os.path.basename(tmp_path),
-            source=os.path.dirname(tmp_path),
-            download_url=None,
-            local_data_dir=Path(os.path.dirname(tmp_path)),
-            redownload=False,
-        )
-        assert result == Path(tmp_path)
-        assert result.exists()
-    finally:
-        os.unlink(tmp_path)
+    result = utilities.resolve_file_path(
+        file_name=local_file.name,
+        source=str(tmp_path),
+        download_url=None,
+        local_data_dir=tmp_path,
+        redownload=False,
+    )
+    assert result == local_file
+    assert result.exists()
 
 
 def test_resolve_file_path_url() -> None:
@@ -270,18 +263,6 @@ def test_load_array_metadata() -> None:
 
 def test_validate_array_yaml() -> None:
     """Test YAML validation for arrays."""
-    # Create a temporary YAML file for testing
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".yml", delete=False) as tmp:
-        yaml.dump(
-            {
-                "array_name": "test",
-                "description": "Test array",
-                "variables": {"test_var": {"units": "m"}},
-            },
-            tmp,
-        )
-        tmp_path = tmp.name
-
     try:
         # This should work without errors (exact behavior depends on implementation)
         result = utilities.validate_array_yaml("test", verbose=False)
@@ -289,11 +270,9 @@ def test_validate_array_yaml() -> None:
     except Exception:
         # If validation fails due to missing schema, that's expected
         pass
-    finally:
-        os.unlink(tmp_path)
 
 
-def test_parse_ascii_header() -> None:
+def test_parse_ascii_header(tmp_path: Path) -> None:
     """Test parsing ASCII file headers."""
     # Create a test ASCII file
     content = """% Column 1: Year
@@ -303,25 +282,21 @@ def test_parse_ascii_header() -> None:
 2020 1 1.5
 2020 2 2.0
 """
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = tmp.name
+    ascii_file = tmp_path / "data.txt"
+    ascii_file.write_text(content)
 
-    try:
-        columns, num_header_lines = utilities.parse_ascii_header(
-            tmp_path, comment_char="%"
-        )
+    columns, num_header_lines = utilities.parse_ascii_header(
+        ascii_file, comment_char="%"
+    )
 
-        assert len(columns) == 3
-        assert "Year" in columns[0]
-        assert "Month" in columns[1]
-        assert "Value" in columns[2]
-        assert num_header_lines >= 3  # Returns number of header lines
-    finally:
-        os.unlink(tmp_path)
+    assert len(columns) == 3
+    assert "Year" in columns[0]
+    assert "Month" in columns[1]
+    assert "Value" in columns[2]
+    assert num_header_lines >= 3  # Returns number of header lines
 
 
-def test_read_ascii_file() -> None:
+def test_read_ascii_file(tmp_path: Path) -> None:
     """Test reading ASCII data files."""
     content = """% Header line
 % Another header
@@ -329,21 +304,17 @@ def test_read_ascii_file() -> None:
 4.0 5.0 6.0
 7.0 8.0 9.0
 """
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = tmp.name
+    ascii_file = tmp_path / "data.txt"
+    ascii_file.write_text(content)
 
-    try:
-        df = utilities.read_ascii_file(tmp_path, comment_char="%")
+    df = utilities.read_ascii_file(ascii_file, comment_char="%")
 
-        assert isinstance(df, pd.DataFrame)
-        # The function might skip header lines, check actual length
-        assert len(df) >= 2  # At least 2 data rows
-        assert len(df.columns) == 3  # 3 columns
-        # Check data values (adjust indices based on actual behavior)
-        assert df.iloc[0, 0] == 1.0 or df.iloc[0, 0] == 4.0
-    finally:
-        os.unlink(tmp_path)
+    assert isinstance(df, pd.DataFrame)
+    # The function might skip header lines, check actual length
+    assert len(df) >= 2  # At least 2 data rows
+    assert len(df.columns) == 3  # 3 columns
+    # Check data values (adjust indices based on actual behavior)
+    assert df.iloc[0, 0] == 1.0 or df.iloc[0, 0] == 4.0
 
 
 def test_is_valid_url_edge_cases() -> None:

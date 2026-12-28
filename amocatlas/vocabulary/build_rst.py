@@ -21,7 +21,7 @@ DEFAULT_RST = HERE.parent.parent / "docs" / "source" / "reference" / "vocabulary
 def _load(vocab_path: Path) -> dict:
     import yaml
 
-    with open(vocab_path, encoding="utf-8") as fh:
+    with vocab_path.open(encoding="utf-8") as fh:
         return yaml.safe_load(fh)
 
 

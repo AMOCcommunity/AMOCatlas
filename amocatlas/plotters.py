@@ -2,6 +2,7 @@
 
 import contextlib
 import textwrap
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -208,7 +209,7 @@ def show_contents(
     data: str | xr.Dataset,
     content_type: str = "variables",
 ) -> Styler | pd.DataFrame:
-    """Wrapper function to show contents of an xarray Dataset or a netCDF file.
+    """Show the contents of an xarray Dataset or a netCDF file.
 
     Parameters
     ----------
@@ -247,8 +248,7 @@ def show_contents(
 
 
 def show_variables(data: str | xr.Dataset) -> Styler:
-    """Processes an xarray Dataset or a netCDF file, extracts variable information,
-    and returns a styled DataFrame with details about the variables.
+    """Return a styled DataFrame describing the variables of a Dataset or netCDF file.
 
     Parameters
     ----------
@@ -277,8 +277,8 @@ def show_variables(data: str | xr.Dataset) -> Styler:
 
     if isinstance(data, str):
         print(f"information is based on file: {data}")
-        dataset = Dataset(data)
-        variables = dataset.variables
+        ds = Dataset(data)
+        variables = ds.variables
     elif isinstance(data, xr.Dataset):
         print("information is based on xarray Dataset")
         variables = data.variables
@@ -286,7 +286,7 @@ def show_variables(data: str | xr.Dataset) -> Styler:
         raise TypeError("Input data must be a file path (str) or an xarray Dataset")
 
     info = {}
-    for i, key in enumerate(variables):
+    for ii, key in enumerate(variables):
         var = variables[key]
         if isinstance(data, str):
             dims = var.dimensions[0] if len(var.dimensions) == 1 else "string"
@@ -297,7 +297,7 @@ def show_variables(data: str | xr.Dataset) -> Styler:
             units = var.attrs.get("units", "")
             comment = var.attrs.get("comment", "")
 
-        info[i] = {
+        info[ii] = {
             "name": key,
             "dims": dims,
             "units": units,
@@ -312,7 +312,7 @@ def show_variables(data: str | xr.Dataset) -> Styler:
     dim[dim.str.startswith("str")] = "string"
     vars["dims"] = dim
 
-    vars = (
+    return (
         vars.sort_values(["dims", "name"])
         .reset_index(drop=True)
         .loc[:, ["dims", "name", "units", "comment", "standard_name", "dtype"]]
@@ -320,12 +320,9 @@ def show_variables(data: str | xr.Dataset) -> Styler:
         .style
     )
 
-    return vars
-
 
 def show_attributes(data: str | xr.Dataset) -> pd.DataFrame:
-    """Processes an xarray Dataset or a netCDF file, extracts attribute information,
-    and returns a DataFrame with details about the attributes.
+    """Return a DataFrame describing the attributes of a Dataset or netCDF file.
 
     Parameters
     ----------
@@ -366,21 +363,20 @@ def show_attributes(data: str | xr.Dataset) -> pd.DataFrame:
         raise TypeError("Input data must be a file path (str) or an xarray Dataset")
 
     info = {}
-    for i, key in enumerate(attributes):
+    for ii, key in enumerate(attributes):
         dtype = type(get_attr(key)).__name__
-        info[i] = {"Attribute": key, "Value": get_attr(key), "DType": dtype}
+        info[ii] = {"Attribute": key, "Value": get_attr(key), "DType": dtype}
 
-    attrs = DataFrame(info).T
-
-    return attrs
+    return DataFrame(info).T
 
 
 def show_variables_by_dimension(
     data: str | xr.Dataset,
     dimension_name: str = "trajectory",
 ) -> Styler:
-    """Extracts variable information from an xarray Dataset or a netCDF file and returns a styled DataFrame
-    with details about the variables filtered by a specific dimension.
+    """Return a styled DataFrame describing the variables along one dimension.
+
+    The input is an xarray Dataset or a netCDF file.
 
     Parameters
     ----------
@@ -406,8 +402,8 @@ def show_variables_by_dimension(
     """
     if isinstance(data, str):
         print(f"information is based on file: {data}")
-        dataset = xr.open_dataset(data)
-        variables = dataset.variables
+        ds = xr.open_dataset(data)
+        variables = ds.variables
     elif isinstance(data, xr.Dataset):
         print("information is based on xarray Dataset")
         variables = data.variables
@@ -415,7 +411,7 @@ def show_variables_by_dimension(
         raise TypeError("Input data must be a file path (str) or an xarray Dataset")
 
     info = {}
-    for i, key in enumerate(variables):
+    for ii, key in enumerate(variables):
         var = variables[key]
         if isinstance(data, str):
             dims = var.dimensions[0] if len(var.dimensions) == 1 else "string"
@@ -427,7 +423,7 @@ def show_variables_by_dimension(
             comment = var.attrs.get("comment", "")
 
         if dims == dimension_name:
-            info[i] = {
+            info[ii] = {
                 "name": key,
                 "dims": dims,
                 "units": units,
@@ -440,7 +436,7 @@ def show_variables_by_dimension(
     dim[dim.str.startswith("str")] = "string"
     vars["dims"] = dim
 
-    vars = (
+    return (
         vars.sort_values(["dims", "name"])
         .reset_index(drop=True)
         .loc[:, ["dims", "name", "units", "comment"]]
@@ -448,11 +444,10 @@ def show_variables_by_dimension(
         .style
     )
 
-    return vars
-
 
 def monthly_resample(da: xr.DataArray) -> xr.DataArray:
     """Resample to monthly mean if time is datetime-like and spacing ~monthly.
+
     If time is float-year, just pass through as-is (no interpolation).
     """
     # find time coordinate
@@ -562,22 +557,19 @@ def plot_amoc_timeseries(
     if varnames is None:
         varnames = [None] * len(data)
     if labels is None:
-        labels = [f"Dataset {i + 1}" for i in range(len(data))]
+        labels = [f"Dataset {ii + 1}" for ii in range(len(data))]
     if colors is None:
         colors = ["red", "darkblue", "green", "purple", "orange"]
 
     fig, ax = plt.subplots(figsize=figsize)
 
-    for i, item in enumerate(data):
-        label = labels[i]
-        color = colors[i % len(colors)]
-        var = varnames[i]
+    for ii, item in enumerate(data):
+        label = labels[ii]
+        color = colors[ii % len(colors)]
+        var_name = varnames[ii]
 
         # Extract DataArray
-        if isinstance(item, xr.Dataset):
-            da = item[var]
-        else:
-            da = item
+        da = item[var_name] if isinstance(item, xr.Dataset) else item
 
         dims = da.dims
 
@@ -871,10 +863,7 @@ def plot_osnap_components_pygmt(data: DataFrame | dict) -> "pygmt.Figure":
     _check_pygmt()
 
     # Convert to DataFrame if needed
-    if isinstance(data, dict):
-        df = pd.DataFrame(data)
-    else:
-        df = data.copy()
+    df = pd.DataFrame(data) if isinstance(data, dict) else data.copy()
 
     # Translate OSNAP variable names to internal names for plotting
     var_mapping = {
@@ -1204,8 +1193,6 @@ def plot_bryden2005_pygmt() -> "pygmt.Figure":
     """
     _check_pygmt()
 
-    import os
-
     import pandas as pd
 
     # Bryden 2005 data
@@ -1215,7 +1202,8 @@ def plot_bryden2005_pygmt() -> "pygmt.Figure":
     xtick_labels = ["af", "af", "af", "af", "af"]
 
     # Write custom tick annotation file
-    with open("custom_xticks.txt", "w") as f:
+    xticks_file = Path("custom_xticks.txt")
+    with xticks_file.open("w") as f:
         for x, label in zip(xticks, xtick_labels, strict=False):
             f.write(f"{x} {label}\n")
 
@@ -1251,8 +1239,7 @@ def plot_bryden2005_pygmt() -> "pygmt.Figure":
     fig.plot(x=data["Year"], y=data["AMOC"], style="d0.3c", fill="red", pen="red")
 
     # Delete the custom tick file
-    if os.path.exists("custom_xticks.txt"):
-        os.remove("custom_xticks.txt")
+    xticks_file.unlink(missing_ok=True)
 
     # Add AMOCatlas timestamp
     _add_amocatlas_timestamp(fig)

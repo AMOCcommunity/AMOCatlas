@@ -1,6 +1,3 @@
-import os
-import tempfile
-
 import pytest
 import xarray as xr
 
@@ -136,41 +133,40 @@ def test_get_ac1_filename():
     assert "20201231" in filename
 
 
-def test_full_conversion_workflow(sample_rapid_data):
+def test_full_conversion_workflow(sample_rapid_data, tmp_path):
     """Test complete conversion workflow matching demo notebook."""
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        # Step 1: Convert to AC1 format
-        ac1_datasets = convert.to_AC1(sample_rapid_data)
-        assert len(ac1_datasets) > 0
+    # Step 1: Convert to AC1 format
+    ac1_datasets = convert.to_AC1(sample_rapid_data)
+    assert len(ac1_datasets) > 0
 
-        ac1_ds = ac1_datasets[0]
+    ac1_ds = ac1_datasets[0]
 
-        # Step 2: Check basic properties
-        assert "TRANSPORT" in ac1_ds.data_vars
-        assert "TIME" in ac1_ds.coords
-        assert "Conventions" in ac1_ds.attrs
+    # Step 2: Check basic properties
+    assert "TRANSPORT" in ac1_ds.data_vars
+    assert "TIME" in ac1_ds.coords
+    assert "Conventions" in ac1_ds.attrs
 
-        # Step 3: Save the dataset
-        filename = ac1_ds.attrs.get(
-            "suggested_filename", ac1_ds.attrs.get("id", "test_output.nc")
-        )
-        if not filename.endswith(".nc"):
-            filename += ".nc"
+    # Step 3: Save the dataset
+    filename = ac1_ds.attrs.get(
+        "suggested_filename", ac1_ds.attrs.get("id", "test_output.nc")
+    )
+    if not filename.endswith(".nc"):
+        filename += ".nc"
 
-        output_file = os.path.join(tmp_dir, filename)
-        success = writers.save_dataset(ac1_ds, output_file)
+    output_file = tmp_path / filename
+    success = writers.save_dataset(ac1_ds, output_file)
 
-        assert success is True
-        assert os.path.exists(output_file)
+    assert success is True
+    assert output_file.exists()
 
-        # Step 4: Run compliance check (as in demo notebook)
-        result = compliance_checker.validate_ac1_file(output_file)
+    # Step 4: Run compliance check (as in demo notebook)
+    result = compliance_checker.validate_ac1_file(output_file)
 
-        assert hasattr(result, "passed")
-        assert hasattr(result, "errors")
-        assert hasattr(result, "warnings")
-        assert isinstance(result.errors, list)
-        assert isinstance(result.warnings, list)
+    assert hasattr(result, "passed")
+    assert hasattr(result, "errors")
+    assert hasattr(result, "warnings")
+    assert isinstance(result.errors, list)
+    assert isinstance(result.warnings, list)
 
 
 def test_conversion_with_missing_time_units():

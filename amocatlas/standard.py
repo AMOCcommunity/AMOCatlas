@@ -10,11 +10,11 @@ Currently implemented:
 - SAMBA
 """
 
-import os
 import re
 import warnings
 from collections import OrderedDict
 from datetime import datetime, timezone
+from pathlib import Path
 
 import xarray as xr
 
@@ -31,6 +31,7 @@ _GLOBAL_ATTR_ORDER = defaults.GLOBAL_ATTR_ORDER
 
 def reorder_metadata(attrs: dict) -> dict:
     """Return a new dict with keys ordered according to the OG1.0 global‐attribute list.
+
     Any attrs not in the spec list are appended at the end, in their original order.
     """
     # Shallow copy so we can pop
@@ -113,14 +114,11 @@ def get_dynamic_version() -> str:
         Software version string
 
     """
-    import os
     import subprocess
 
     # Method 1: Try git describe for development versions
     try:
-        # Get the directory of this file to find git repo root
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        repo_root = os.path.dirname(current_dir)  # Go up from amocatlas/ to repo root
+        repo_root = Path(__file__).absolute().parent.parent
 
         result = subprocess.run(
             ["git", "describe", "--tags", "--dirty", "--always"],
@@ -516,8 +514,7 @@ def clean_metadata(attrs: dict, preferred_keys: dict = None) -> dict:
             cleaned[key] = value
 
     # Step 3: consolidate contributors and institutions
-    cleaned = _consolidate_contributors(cleaned)
-    return cleaned
+    return _consolidate_contributors(cleaned)
 
 
 def _standardize_role_names(role_string: str, role_map: dict) -> str:
@@ -855,8 +852,9 @@ def _consolidate_contributors(cleaned: dict) -> dict:
 
 
 def merge_metadata_aliases(attrs: dict, preferred_keys: dict) -> dict:
-    """Consolidate and rename metadata keys case‑insensitively (except featureType),
-    using preferred_keys to map aliases to canonical names.
+    """Consolidate and rename metadata keys case‑insensitively (except featureType).
+
+    ``preferred_keys`` maps aliases to canonical names.
 
     Parameters
     ----------
@@ -1373,7 +1371,7 @@ def to_standard(ds: xr.Dataset, file_name: str) -> xr.Dataset:
             log_debug("Failed to find exact matches for renaming: %s", failed_renames)
 
             # Try case-insensitive matching for pass-through tracking
-            ds_vars_lower = {var.lower(): var for var in ds.variables}
+            ds_vars_lower = {var_name.lower(): var_name for var_name in ds.variables}
             for orig_name, std_name in failed_renames.items():
                 orig_lower = orig_name.lower()
                 if orig_lower in ds_vars_lower:
@@ -1582,7 +1580,7 @@ def to_standard(ds: xr.Dataset, file_name: str) -> xr.Dataset:
     # 5) Standardize date formats and add processing metadata
 
     def standardize_date_format(date_string: str) -> str:
-        """Standardize date to ISO 8601 format with Z timezone: YYYY-MM-DDTHH:MM:SSZ
+        """Standardize date to ISO 8601 format with Z timezone: YYYY-MM-DDTHH:MM:SSZ.
 
         Handles various input formats and converts to UTC with Z suffix.
         """
@@ -1642,13 +1640,13 @@ def to_standard(ds: xr.Dataset, file_name: str) -> xr.Dataset:
 
         # Check for CC BY 4.0 variations (case insensitive)
         license_lower = license_str.lower()
-        if any(pattern.lower() in license_lower for pattern in cc_by_4_patterns):
-            if (
-                "cc" in license_lower
-                and "by" in license_lower
-                and "4.0" in license_lower
-            ):
-                return "CC-BY-4.0"
+        if (
+            any(pattern.lower() in license_lower for pattern in cc_by_4_patterns)
+            and "cc" in license_lower
+            and "by" in license_lower
+            and "4.0" in license_lower
+        ):
+            return "CC-BY-4.0"
 
         # Other common licenses (can be extended)
         license_mappings = {
@@ -1700,7 +1698,7 @@ def to_standard(ds: xr.Dataset, file_name: str) -> xr.Dataset:
         # Replace the user's home directory with "~" so published reports never leak an
         # absolute local path (e.g. /Users/<name>/.amocatlas_data/... or a repo checkout).
         # User-agnostic: matches whoever ran the processing.
-        home = os.path.expanduser("~")
+        home = str(Path.home())
         if path_str.startswith(home):
             sanitized = "~" + path_str[len(home) :]
             log_debug(f"Sanitized source path: {path_str} → {sanitized}")

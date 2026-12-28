@@ -1,7 +1,6 @@
 """Tests for amocatlas.plotters module."""
 
-import os
-import tempfile
+from pathlib import Path
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -364,27 +363,26 @@ def test_add_amocatlas_timestamp() -> None:
         plotters._add_amocatlas_timestamp(mock_fig)
 
 
-def test_plotting_with_saving() -> None:
+def test_plotting_with_saving(tmp_path: Path) -> None:
     """Test that plots can be saved to files."""
     ds = xr.Dataset(
         {"moc_mar_hc10": (["time"], np.random.randn(50))},
         coords={"time": pd.date_range("2020-01-01", periods=50)},
     )
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        fig, ax = plotters.plot_amoc_timeseries(
-            data=[ds], varnames=["moc_mar_hc10"], labels=["Test"]
-        )
+    fig, ax = plotters.plot_amoc_timeseries(
+        data=[ds], varnames=["moc_mar_hc10"], labels=["Test"]
+    )
 
-        # Save the figure manually
-        save_path = os.path.join(tmp_dir, "test_plot.png")
-        fig.savefig(save_path)
+    # Save the figure manually
+    save_path = tmp_path / "test_plot.png"
+    fig.savefig(save_path)
 
-        # Check that file was created
-        assert os.path.exists(save_path)
+    # Check that file was created
+    assert save_path.exists()
 
-        # Clean up
-        plt.close(fig)
+    # Clean up
+    plt.close(fig)
 
 
 @pytest.mark.slow

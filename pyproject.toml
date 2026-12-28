@@ -46,6 +46,7 @@ urls.repository = "https://github.com/AMOCcommunity/AMOCatlas"
 test = [
   "pytest>=8.0",
   "pytest-cov>=7.1.0",
+  "pytest-timeout>=2.3",
   "jsonschema>=4.0",        # validates metadata YAMLs and amocvocab.yml against their schemas
   "pyudunits2[xml]>=0.1",   # UDUNITS unit parsing/convertibility checks in validate_amocvocab (lazy import; dev/CI only)
 ]
@@ -118,26 +119,16 @@ select = [
   "RET",                  # return-statement hygiene
   "PIE", "SIM",           # misc lint + simplifications
   "NPY",                  # numpy-specific
+  "PTH",                  # pathlib over os.path / open()
   "RUF100",               # unused noqa
 ]
 ignore = [
   "E501",   # line too long — formatter handles this
   "C901",   # complexity
-  # Pre-existing docstring-mood/format debt, surfaced when these were un-ignored on
-  # 2026-09-08 (D401: 11, D205: 9, D400: 1). Burn down incrementally, then drop these.
-  "D401",   # first line should be in imperative mood
-  "D205",   # 1 blank line required between summary line and description
-  "D400",   # first line should end with a period
-  "SIM108", # if/else vs ternary is a case-by-case readability call, not a rule (7 hits, 2026-09-08)
-  # Adopt-incrementally: safe to fix but touch multi-line/nested blocks; deferred to a
-  # focused burn-down rather than a rushed inline (RET504: 8, SIM102: 4; 2026-09-08).
-  "RET504", # unnecessary assignment before return
-  "SIM102", # collapsible nested if
 ]
 # D417 (undocumented-param) is switched off by the numpy convention below; it is the
 # only check that enforces the "numpy sections with full type information" half of the
-# convention, so put it back. (PTH — pathlib over os.path/open — is the one ctdcast
-# rule not yet adopted here: it is a manual migration, tracked on the backlog.)
+# convention, so put it back.
 extend-select = ["D417"]
 
 [tool.ruff.lint.pydocstyle]

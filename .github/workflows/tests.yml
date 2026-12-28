@@ -12,6 +12,7 @@ on:
 jobs:
   job_mytests:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     # 3.13 runs as an experimental cell (see the matrix): continue-on-error so a
     # 3.13-only breakage fails softly rather than failing the whole check. 3.13 CI
     # is green as of this PR; drop the experimental flag to make it a required cell.
@@ -59,7 +60,7 @@ jobs:
         # a mix; every other cell runs --no-cov. Raise the floor as coverage
         # grows; never lower it.
         run: |
-          pytest -m "not slow" \
+          pytest -m "not slow" --timeout=300 \
           ${{ (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12') && '--cov=amocatlas --cov-report=term-missing --cov-fail-under=57' || '--no-cov' }}
 
       - name: Coverage summary
