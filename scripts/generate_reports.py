@@ -60,8 +60,8 @@ Examples:
         print(f"Generating {args.data_source.upper()} array report...")
 
     # Create output directory if it doesn't exist
-    output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     # Process each data source
     total_generated = 0
@@ -74,10 +74,10 @@ Examples:
         try:
             content = ReportUtils.generate_array_report(source, canonical_dates=True)
             print(f"Generated report with {len(content)} characters")
-        except Exception as e:  # noqa: BLE001 - batch tool: continue past a failing array
+        except Exception as exc:  # noqa: BLE001 - batch tool: continue past a failing array
             import traceback
 
-            error_msg = f"Error generating {source} report: {e}"
+            error_msg = f"Error generating {source} report: {exc}"
             print(error_msg)
             print("Full traceback:")
             traceback.print_exc()
@@ -85,15 +85,15 @@ Examples:
             continue
 
         # Write the report
-        output_file = output_dir / f"{source}_report.rst"
+        out_path = out_dir / f"{source}_report.rst"
         try:
-            with output_file.open("w", encoding="utf-8") as f:
+            with out_path.open("w", encoding="utf-8") as f:
                 f.write(content)
-            print(f"Report saved to: {output_file}")
-            print(f"File size: {output_file.stat().st_size} bytes")
+            print(f"Report saved to: {out_path}")
+            print(f"File size: {out_path.stat().st_size} bytes")
             total_generated += 1
-        except Exception as e:  # noqa: BLE001 - batch tool: continue past a failing array
-            error_msg = f"Error writing {source} report: {e}"
+        except Exception as exc:  # noqa: BLE001 - batch tool: continue past a failing array
+            error_msg = f"Error writing {source} report: {exc}"
             print(error_msg)
             errors.append(error_msg)
 

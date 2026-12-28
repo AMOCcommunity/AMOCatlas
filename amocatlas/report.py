@@ -1140,8 +1140,8 @@ class ReportUtils:
                 track_added_attrs=True,
                 raw=False,  # Use standardized data
             )
-        except TypeError as e:
-            if "track_added_attrs" in str(e):
+        except TypeError as exc:
+            if "track_added_attrs" in str(exc):
                 # Reader doesn't support tracking, use without it
                 print(
                     f"  Note: {array_name} reader doesn't support metadata tracking yet"
@@ -1192,16 +1192,16 @@ class ReportUtils:
                 f"  Updated contributors database: {len(contributors_data['contributors'])} contributors, "
                 f"{len(contributors_data['institutions'])} institutions"
             )
-        except (ValueError, KeyError, TypeError, AttributeError) as e:
-            log_info(f"Warning: Failed to extract contributors for {array_name}: {e}")
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            log_info(f"Warning: Failed to extract contributors for {array_name}: {exc}")
 
         if len(datasets) == 1:
             # Single dataset - use standard report generation
-            dataset = datasets[0]
+            ds = datasets[0]
             attr_changes = attr_changes_list[0]
 
             report_data = StandardDatasetReport(
-                f"{array_name.upper()}", dataset, attr_changes
+                f"{array_name.upper()}", ds, attr_changes
             )
             rst_content = _generate_rst_report(report_data)
 
@@ -1218,16 +1218,16 @@ class ReportUtils:
                 ]
             )
 
-            for i, (dataset, attr_changes) in enumerate(
+            for ii, (ds, attr_changes) in enumerate(
                 zip(datasets, attr_changes_list, strict=False)
             ):
-                source_file = dataset.attrs.get("source_file", f"dataset_{i}")
+                source_file = ds.attrs.get("source_file", f"dataset_{ii}")
                 print(f"Processing {source_file}...")
 
                 try:
                     # Create report for this individual dataset (use just source_file as name)
                     report_data = StandardDatasetReport(
-                        source_file.replace(".nc", ""), dataset, attr_changes
+                        source_file.replace(".nc", ""), ds, attr_changes
                     )
 
                     # Generate individual report and extract content
@@ -1238,7 +1238,7 @@ class ReportUtils:
 
                     # Separate datasets with a horizontal rule — but not before the first,
                     # since a document may not begin with a transition.
-                    if i > 0:
+                    if ii > 0:
                         lines.extend(["----", ""])
                     lines.extend(
                         [
@@ -1251,16 +1251,16 @@ class ReportUtils:
                     # Find where the actual content starts (skip the main title and header)
                     content_start = 0
                     skip_title = True
-                    for j, line in enumerate(rst_lines):
+                    for line_idx, line in enumerate(rst_lines):
                         if skip_title and line.startswith("====="):
                             # Found end of title, skip next few lines
-                            content_start = j + 3
+                            content_start = line_idx + 3
                             skip_title = False
                             # Continue looking for "Dataset Overview" instead of breaking
                         elif line.startswith(
                             ("Dataset Overview", "Coordinate Information")
                         ):
-                            content_start = j
+                            content_start = line_idx
                             break
 
                     # Add the content (everything after the main title)
@@ -1275,8 +1275,8 @@ class ReportUtils:
                                 "^^^^^^^^^^^^^^^^",
                                 "",
                                 f"- **Source File**: {source_file}",
-                                f"- **Variables**: {list(dataset.data_vars.keys())}",
-                                f"- **Coordinates**: {list(dataset.coords.keys())}",
+                                f"- **Variables**: {list(ds.data_vars.keys())}",
+                                f"- **Coordinates**: {list(ds.coords.keys())}",
                                 "",
                                 "Note: Full report generation failed - showing basic information.",
                                 "",
@@ -1289,8 +1289,8 @@ class ReportUtils:
                     TypeError,
                     AttributeError,
                     IndexError,
-                ) as e:
-                    print(f"Error processing {source_file}: {e}")
+                ) as exc:
+                    print(f"Error processing {source_file}: {exc}")
                     import traceback
 
                     print(f"Full traceback: {traceback.format_exc()}")
@@ -1301,7 +1301,7 @@ class ReportUtils:
                             "^^^^^^^^^^^^^^^^",
                             "",
                             f"- **Source File**: {source_file}",
-                            f"- **Error**: Could not generate full analysis - {e}",
+                            f"- **Error**: Could not generate full analysis - {exc}",
                             "",
                         ]
                     )
@@ -1310,10 +1310,10 @@ class ReportUtils:
 
         # Write to file if requested
         if output_file:
-            output_path = Path(output_file)
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            output_path.write_text(rst_content)
-            print(f"Report written to: {output_path}")
+            out_path = Path(output_file)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(rst_content)
+            print(f"Report written to: {out_path}")
 
         return rst_content
 
@@ -1684,7 +1684,11 @@ class StandardDatasetReport(BaseDatasetReport):
             plot_path = plots_dir / plot_filename
 
             # Plot a MOC variable if there is one, otherwise the first variable
-            moc_vars = [var for var in self.dataset.data_vars if "moc" in var.lower()]
+            moc_vars = [
+                var_name
+                for var_name in self.dataset.data_vars
+                if "moc" in var_name.lower()
+            ]
             var_to_plot = moc_vars[0] if moc_vars else list(self.dataset.data_vars)[0]
 
             # Use plotters to create the plot without monthly resampling
@@ -1720,8 +1724,8 @@ class StandardDatasetReport(BaseDatasetReport):
             AttributeError,
             OSError,
             ImportError,
-        ) as e:
-            log_debug(f"Failed to generate plot for {self.dataset_name}: {e}")
+        ) as exc:
+            log_debug(f"Failed to generate plot for {self.dataset_name}: {exc}")
             return None
 
         else:
@@ -1827,16 +1831,16 @@ def dataset_report(
         )
 
     # Get the requested dataset and extract its metadata changes
-    dataset = datasets[dataset_index]
-    added_attrs = dataset.attrs.pop(
+    ds = datasets[dataset_index]
+    added_attrs = ds.attrs.pop(
         "_amocatlas_metadata_changes", {"added": [], "modified": []}
     )
 
     log_debug(
-        f"Loaded dataset with {len(dataset.data_vars)} variables, {len(added_attrs)} attributes added by AMOCatlas"
+        f"Loaded dataset with {len(ds.data_vars)} variables, {len(added_attrs)} attributes added by AMOCatlas"
     )
 
-    return RawDatasetReport(dataset_name, dataset, added_attrs)
+    return RawDatasetReport(dataset_name, ds, added_attrs)
 
 
 def generate_dataset_report(

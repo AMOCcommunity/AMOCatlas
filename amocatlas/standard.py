@@ -1371,7 +1371,7 @@ def to_standard(ds: xr.Dataset, file_name: str) -> xr.Dataset:
             log_debug("Failed to find exact matches for renaming: %s", failed_renames)
 
             # Try case-insensitive matching for pass-through tracking
-            ds_vars_lower = {var.lower(): var for var in ds.variables}
+            ds_vars_lower = {var_name.lower(): var_name for var_name in ds.variables}
             for orig_name, std_name in failed_renames.items():
                 orig_lower = orig_name.lower()
                 if orig_lower in ds_vars_lower:

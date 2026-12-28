@@ -277,8 +277,8 @@ def show_variables(data: str | xr.Dataset) -> Styler:
 
     if isinstance(data, str):
         print(f"information is based on file: {data}")
-        dataset = Dataset(data)
-        variables = dataset.variables
+        ds = Dataset(data)
+        variables = ds.variables
     elif isinstance(data, xr.Dataset):
         print("information is based on xarray Dataset")
         variables = data.variables
@@ -286,7 +286,7 @@ def show_variables(data: str | xr.Dataset) -> Styler:
         raise TypeError("Input data must be a file path (str) or an xarray Dataset")
 
     info = {}
-    for i, key in enumerate(variables):
+    for ii, key in enumerate(variables):
         var = variables[key]
         if isinstance(data, str):
             dims = var.dimensions[0] if len(var.dimensions) == 1 else "string"
@@ -297,7 +297,7 @@ def show_variables(data: str | xr.Dataset) -> Styler:
             units = var.attrs.get("units", "")
             comment = var.attrs.get("comment", "")
 
-        info[i] = {
+        info[ii] = {
             "name": key,
             "dims": dims,
             "units": units,
@@ -363,9 +363,9 @@ def show_attributes(data: str | xr.Dataset) -> pd.DataFrame:
         raise TypeError("Input data must be a file path (str) or an xarray Dataset")
 
     info = {}
-    for i, key in enumerate(attributes):
+    for ii, key in enumerate(attributes):
         dtype = type(get_attr(key)).__name__
-        info[i] = {"Attribute": key, "Value": get_attr(key), "DType": dtype}
+        info[ii] = {"Attribute": key, "Value": get_attr(key), "DType": dtype}
 
     return DataFrame(info).T
 
@@ -402,8 +402,8 @@ def show_variables_by_dimension(
     """
     if isinstance(data, str):
         print(f"information is based on file: {data}")
-        dataset = xr.open_dataset(data)
-        variables = dataset.variables
+        ds = xr.open_dataset(data)
+        variables = ds.variables
     elif isinstance(data, xr.Dataset):
         print("information is based on xarray Dataset")
         variables = data.variables
@@ -411,7 +411,7 @@ def show_variables_by_dimension(
         raise TypeError("Input data must be a file path (str) or an xarray Dataset")
 
     info = {}
-    for i, key in enumerate(variables):
+    for ii, key in enumerate(variables):
         var = variables[key]
         if isinstance(data, str):
             dims = var.dimensions[0] if len(var.dimensions) == 1 else "string"
@@ -423,7 +423,7 @@ def show_variables_by_dimension(
             comment = var.attrs.get("comment", "")
 
         if dims == dimension_name:
-            info[i] = {
+            info[ii] = {
                 "name": key,
                 "dims": dims,
                 "units": units,
@@ -557,19 +557,19 @@ def plot_amoc_timeseries(
     if varnames is None:
         varnames = [None] * len(data)
     if labels is None:
-        labels = [f"Dataset {i + 1}" for i in range(len(data))]
+        labels = [f"Dataset {ii + 1}" for ii in range(len(data))]
     if colors is None:
         colors = ["red", "darkblue", "green", "purple", "orange"]
 
     fig, ax = plt.subplots(figsize=figsize)
 
-    for i, item in enumerate(data):
-        label = labels[i]
-        color = colors[i % len(colors)]
-        var = varnames[i]
+    for ii, item in enumerate(data):
+        label = labels[ii]
+        color = colors[ii % len(colors)]
+        var_name = varnames[ii]
 
         # Extract DataArray
-        da = item[var] if isinstance(item, xr.Dataset) else item
+        da = item[var_name] if isinstance(item, xr.Dataset) else item
 
         dims = da.dims
 

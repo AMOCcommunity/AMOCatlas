@@ -571,8 +571,8 @@ def _write_provenance_sidecar(
             provenance["last_modified"] = last_modified
         sidecar = local_filename.with_name(local_filename.name + PROVENANCE_SUFFIX)
         sidecar.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
-    except OSError as e:
-        log_debug("Could not write provenance sidecar for %s: %s", local_filename, e)
+    except OSError as exc:
+        log_debug("Could not write provenance sidecar for %s: %s", local_filename, exc)
 
 
 def read_provenance(file_path: str | Path) -> dict | None:
@@ -691,10 +691,10 @@ def find_data_start(file_path: str) -> int:
 
     """
     with Path(file_path).open(encoding="latin-1") as f:
-        for i, line in enumerate(f):
+        for line_idx, line in enumerate(f):
             line = line.strip()
             if line and line[0].isdigit():
-                return i
+                return line_idx
     raise ValueError("No data lines found")
 
 

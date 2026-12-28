@@ -97,9 +97,9 @@ def build_inventory(metadata_dir: Path = METADATA_DIR) -> dict[str, ShortName]:
 
     result: dict[str, ShortName] = {}
 
-    for path in _iter_array_yaml(metadata_dir):
-        array = path.stem
-        with path.open(encoding="utf-8") as fh:
+    for yaml_path in _iter_array_yaml(metadata_dir):
+        array = yaml_path.stem
+        with yaml_path.open(encoding="utf-8") as fh:
             doc = yaml.safe_load(fh) or {}
         files = doc.get("files") or {}
         for source_file, spec in files.items():
