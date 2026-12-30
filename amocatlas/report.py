@@ -54,6 +54,22 @@ def _select_time_coordinate(dataset: xr.Dataset, time_coords: list) -> str:
     return datetime_coords[0] if datetime_coords else time_coords[0]
 
 
+def _is_auxiliary_coordinate_var(var_name: str) -> bool:
+    """Return True if a data variable represents auxiliary position/depth metadata.
+
+    Auxiliary tracking variables (such as ``LATITUDE_VARYING``, ``LONGITUDE_VARYING``,
+    or time-varying instrument ``DEPTH`` in OceanSITES mooring files) should not
+    preempt primary scientific variables (e.g. ``VCUR``, ``TEMP``, ``MHT``) during
+    automated report plot selection.
+    """
+    lower = var_name.lower()
+    return (
+        lower in ("depth", "pressure", "latitude", "longitude", "lat", "lon")
+        or lower.startswith(("latitude_", "longitude_", "lat_", "lon_"))
+        or lower.endswith("_varying")
+    )
+
+
 def _reports_plots_dir() -> Path:
     """Return the report plots directory, anchored to the project root.
 
@@ -874,59 +890,72 @@ class ReportUtils:
 
             time_coord = _select_time_coordinate(dataset, time_coords)
 
-            # Find 1D time series and 2D variables
-            timeseries_vars = []
-            twod_vars = []
+            # Classify numeric non-flag variables containing time_coord by the
+            # number of non-time dimensions with size > 1 (effective plotting rank).
+            timeseries_vars: list[str] = []
+            primary_twod_vars: list[str] = []
+            aux_twod_vars: list[str] = []
+            primary_multidim_vars: list[str] = []
+            aux_multidim_vars: list[str] = []
+
             for var in data_vars:
                 var_data = dataset[var]
-                # Check if variable is 1D and has time as its dimension
                 if (
-                    len(var_data.dims) == 1
-                    and time_coord in var_data.dims
-                    and var_data.dtype.kind in ["f", "i"]  # numeric
-                    and "flag" not in var.lower()
-                ):  # not a flag variable
+                    time_coord not in var_data.dims
+                    or var_data.dtype.kind not in ["f", "i"]
+                    or "flag" in var.lower()
+                ):
+                    continue
+
+                non_time_dims = [
+                    (dim, var_data.sizes[dim])
+                    for dim in var_data.dims
+                    if dim != time_coord
+                ]
+                nonsingleton_dims = [
+                    (dim, size) for dim, size in non_time_dims if size > 1
+                ]
+
+                if len(nonsingleton_dims) == 0:
+                    # 1D time series or multi-dim with only size-1 extra dims
                     timeseries_vars.append(var)
-                # Check for 2D variables with single element in non-time dimension (treat as 1D)
-                elif (
-                    len(var_data.dims) == 2
-                    and time_coord in var_data.dims
-                    and var_data.dtype.kind in ["f", "i"]  # numeric
-                    and "flag" not in var.lower()
-                    and any(
-                        var_data.shape[i] == 1
-                        for i, dim in enumerate(var_data.dims)
-                        if dim != time_coord
-                    )
-                ):  # 2D with single element in non-time dimension
-                    timeseries_vars.append(var)
-                # Check if variable is 2D with time and another dimension (true 2D)
-                elif (
-                    len(var_data.dims) == 2
-                    and time_coord in var_data.dims
-                    and var_data.dtype.kind in ["f", "i"]  # numeric
-                    and "flag" not in var.lower()
-                    and builtins.all(
-                        var_data.shape[i] > 1
-                        for i, dim in enumerate(var_data.dims)
-                        if dim != time_coord
-                    )
-                ):  # true 2D variable
-                    twod_vars.append(var)
+                elif len(nonsingleton_dims) == 1:
+                    if _is_auxiliary_coordinate_var(var):
+                        aux_twod_vars.append(var)
+                    else:
+                        primary_twod_vars.append(var)
+                else:
+                    if _is_auxiliary_coordinate_var(var):
+                        aux_multidim_vars.append(var)
+                    else:
+                        primary_multidim_vars.append(var)
+
+            twod_vars = primary_twod_vars + aux_twod_vars
+            multidim_vars = primary_multidim_vars + aux_multidim_vars
 
             # Determine plotting strategy. An explicit per-array override
             # (metadata `report_plot_variable`) wins; otherwise fall back to a
-            # keyword-priority heuristic (2D preferred, then 1D time series).
-            plot_2d = False
-            var_to_plot = None
+            # keyword-priority heuristic (primary 2D -> 1D -> 3D+ -> auxiliary 2D).
+            plot_kind: str | None = None  # "1d", "2d", or "3d"
+            var_to_plot: str | None = None
             plot_type = "Time Series"
 
             override_var = dataset.attrs.get("report_plot_variable")
             if override_var:
                 if override_var in twod_vars:
-                    var_to_plot, plot_2d, plot_type = override_var, True, "2D Data"
+                    var_to_plot, plot_kind, plot_type = override_var, "2d", "2D Data"
                 elif override_var in timeseries_vars:
-                    var_to_plot, plot_2d, plot_type = override_var, False, "Time Series"
+                    var_to_plot, plot_kind, plot_type = (
+                        override_var,
+                        "1d",
+                        "Time Series",
+                    )
+                elif override_var in multidim_vars:
+                    var_to_plot, plot_kind, plot_type = (
+                        override_var,
+                        "3d",
+                        override_var,
+                    )
                 else:
                     print(
                         f"  report_plot_variable {override_var!r} is not a plottable "
@@ -946,31 +975,23 @@ class ReportUtils:
                     "profile",
                 ]
 
-                # Find best 2D variable based on priority
+                # Find best primary 2D variable based on priority
                 for priority_term in twod_priority:
                     matching_vars = [
-                        var for var in twod_vars if priority_term in var.lower()
+                        var for var in primary_twod_vars if priority_term in var.lower()
                     ]
                     if matching_vars:
                         var_to_plot = matching_vars[0]
                         plot_type = "2D Data"
-                        plot_2d = True
+                        plot_kind = "2d"
                         break
 
-                if not plot_2d and twod_vars:
-                    # Any other 2D variable
-                    var_to_plot = twod_vars[0]
+                if var_to_plot is None and primary_twod_vars:
+                    var_to_plot = primary_twod_vars[0]
                     plot_type = "2D Data"
-                    plot_2d = True
+                    plot_kind = "2d"
 
-                if not plot_2d:
-                    # Fall back to 1D time series
-                    if not timeseries_vars:
-                        print(
-                            f"  No suitable variables found for plotting in {dataset_name}"
-                        )
-                        return None
-
+                if var_to_plot is None and timeseries_vars:
                     # Priority order for 1D variables
                     oned_priority = [
                         "moc",
@@ -984,7 +1005,6 @@ class ReportUtils:
                         "tg_",
                     ]
 
-                    # Find best 1D variable based on priority
                     for priority_term in oned_priority:
                         matching_vars = [
                             var
@@ -993,6 +1013,7 @@ class ReportUtils:
                         ]
                         if matching_vars:
                             var_to_plot = matching_vars[0]
+                            plot_kind = "1d"
                             if "moc" in priority_term:
                                 plot_type = "MOC"
                             elif "mht" in priority_term:
@@ -1011,13 +1032,102 @@ class ReportUtils:
                     if var_to_plot is None:
                         var_to_plot = timeseries_vars[0]
                         plot_type = "Time Series"
+                        plot_kind = "1d"
 
-            print(
-                f"  Generating plot for {dataset_name} using variable: {var_to_plot} ({'2D' if plot_2d else '1D'})"
+                if var_to_plot is None and multidim_vars:
+                    # Priority order for 3D+ variables (e.g. CALAFAT2025 MHT,
+                    # MOVE VCUR/TEMP, Arctic Gateway VCUR/CT/SA)
+                    multidim_priority = [
+                        "mht",
+                        "streamfunction",
+                        "psi",
+                        "moc",
+                        "vcur",
+                        "v_geostrophic",
+                        "trans",
+                        "transport",
+                        "temp",
+                        "temperature",
+                        "ct",
+                        "psal",
+                        "sal",
+                        "sa",
+                        "ucur",
+                        "htc",
+                        "density",
+                        "sigma",
+                    ]
+                    search_pool = primary_multidim_vars or multidim_vars
+                    for priority_term in multidim_priority:
+                        matching_vars = [
+                            var for var in search_pool if priority_term in var.lower()
+                        ]
+                        if matching_vars:
+                            var_to_plot = matching_vars[0]
+                            plot_type = var_to_plot
+                            plot_kind = "3d"
+                            break
+
+                    if var_to_plot is None:
+                        var_to_plot = search_pool[0]
+                        plot_type = var_to_plot
+                        plot_kind = "3d"
+
+                if var_to_plot is None and aux_twod_vars:
+                    var_to_plot = aux_twod_vars[0]
+                    plot_type = "2D Data"
+                    plot_kind = "2d"
+
+                if var_to_plot is None:
+                    print(
+                        f"  No suitable variables found for plotting in {dataset_name}"
+                    )
+                    return None
+
+            selected_da = dataset[var_to_plot]
+
+            # Handle 2D discrete-site velocity arrays (e.g. VCUR(time, latitude)
+            # with <=2 sites) via first-index reduction + squeeze rather than a
+            # degenerate 2-row contour plot.
+            use_first_index_1d = False
+            if plot_kind == "2d":
+                other_dims = [
+                    str(d)
+                    for d in selected_da.dims
+                    if d != time_coord and selected_da.sizes[d] > 1
+                ]
+                if (
+                    len(other_dims) == 1
+                    and selected_da.sizes[other_dims[0]] <= 2
+                    and (
+                        other_dims[0].lower() in plotters._SITE_DIM_NAMES
+                        or (
+                            var_to_plot.lower() in ("vcur", "ucur")
+                            and other_dims[0].lower() in ("lat", "latitude")
+                        )
+                    )
+                ):
+                    use_first_index_1d = True
+
+            # Handle 2D/3D variables with extra size-1 dims routed to 1D/2D
+            has_singleton_dims = builtins.any(
+                selected_da.sizes[d] == 1 for d in selected_da.dims if d != time_coord
             )
 
-            # Generate plot filename based on plot type
-            if plot_2d:
+            kind_label = (
+                "3D"
+                if plot_kind == "3d"
+                else ("1D (first index)" if use_first_index_1d else plot_kind.upper())
+            )
+            print(
+                f"  Generating plot for {dataset_name} using variable: "
+                f"{var_to_plot} ({kind_label})"
+            )
+
+            # Generate plot filename based on plot kind
+            if plot_kind == "3d":
+                plot_filename = f"{clean_name}_3d_reduced.png"
+            elif plot_kind == "2d" and not use_first_index_1d:
                 plot_filename = f"{clean_name}_2d_gridded.png"
             else:
                 plot_filename = f"{clean_name}_timeseries.png"
@@ -1026,24 +1136,58 @@ class ReportUtils:
             # Use appropriate plotter based on data dimensions
             title = f"{dataset_name.upper()} {plot_type}"
 
-            if plot_2d:
-                # Use 2D plotting function
-                fig, ax = plotters.plot_amoc_2d_data(
+            if plot_kind == "3d":
+                fig, ax = plotters.plot_amoc_3d_data(
                     dataset,
                     varname=var_to_plot,
                     title=title,
                     figsize=(8, 4),
                 )
-            else:
-                # Use 1D time series plotting function
-                fig, ax = plotters.plot_amoc_timeseries(
+            elif use_first_index_1d:
+                fig, ax = plotters.plot_amoc_3d_data(
                     dataset,
-                    varnames=[var_to_plot],
-                    title=title,
-                    resample_monthly=False,
-                    plot_raw=True,
+                    varname=var_to_plot,
+                    title=f"{dataset_name.upper()} {var_to_plot}",
+                    reduction="first",
+                    target_ndim=1,
                     figsize=(8, 3),
                 )
+            elif plot_kind == "2d":
+                if has_singleton_dims:
+                    fig, ax = plotters.plot_amoc_3d_data(
+                        dataset,
+                        varname=var_to_plot,
+                        title=title,
+                        reduction="squeeze",
+                        target_ndim=2,
+                        figsize=(8, 4),
+                    )
+                else:
+                    fig, ax = plotters.plot_amoc_2d_data(
+                        dataset,
+                        varname=var_to_plot,
+                        title=title,
+                        figsize=(8, 4),
+                    )
+            else:
+                if has_singleton_dims:
+                    fig, ax = plotters.plot_amoc_3d_data(
+                        dataset,
+                        varname=var_to_plot,
+                        title=title,
+                        reduction="squeeze",
+                        target_ndim=1,
+                        figsize=(8, 3),
+                    )
+                else:
+                    fig, ax = plotters.plot_amoc_timeseries(
+                        dataset,
+                        varnames=[var_to_plot],
+                        title=title,
+                        resample_monthly=False,
+                        plot_raw=True,
+                        figsize=(8, 3),
+                    )
 
             # Customize plot
             if hasattr(fig, "get_axes") and fig.get_axes():
@@ -1065,14 +1209,7 @@ class ReportUtils:
                 metadata={"Software": None, "Creation Time": None},
             )
 
-            # Import matplotlib.pyplot if not already imported
-            try:
-                import matplotlib.pyplot as plt
-
-                plt.close(fig)
-            except ImportError:
-                # matplotlib not available - can't close figure
-                pass
+            plt.close(fig)
 
             # Return relative path for Sphinx (from reports directory)
             plot_path_return = f"../_static/reports/{plot_filename}"
@@ -1674,62 +1811,7 @@ class StandardDatasetReport(BaseDatasetReport):
 
     def _generate_plot(self) -> str | None:
         """Generate a plot for the dataset and return the path."""
-        try:
-            plots_dir = _reports_plots_dir()
-
-            # Generate plot filename
-            plot_filename = (
-                f"{self.dataset_name.replace(' ', '_').lower()}_timeseries.png"
-            )
-            plot_path = plots_dir / plot_filename
-
-            # Plot a MOC variable if there is one, otherwise the first variable
-            moc_vars = [
-                var_name
-                for var_name in self.dataset.data_vars
-                if "moc" in var_name.lower()
-            ]
-            var_to_plot = moc_vars[0] if moc_vars else list(self.dataset.data_vars)[0]
-
-            # Use plotters to create the plot without monthly resampling
-            # Figure size: 2/3rds as wide, maintaining aspect ratio
-            title = f"{self.dataset_name.upper()} Time Series"
-            fig, ax = plotters.plot_amoc_timeseries(
-                self.dataset,
-                varnames=[var_to_plot],
-                title=title,
-                resample_monthly=False,
-                plot_raw=True,
-                figsize=(7, 2.5),  # Slightly wider figure
-            )
-
-            # Turn off legend and save the plot (suppress matplotlib metadata for deterministic output)
-            ax = fig.get_axes()[0]
-            ax.legend().set_visible(False)
-            fig.savefig(
-                plot_path,
-                dpi=150,
-                bbox_inches="tight",
-                metadata={"Software": None, "Creation Time": None},
-            )
-            plt.close(fig)
-
-            # Return relative path for Sphinx (from reports directory)
-            plot_path_return = f"../_static/reports/{plot_filename}"
-
-        except (
-            ValueError,
-            KeyError,
-            TypeError,
-            AttributeError,
-            OSError,
-            ImportError,
-        ) as exc:
-            log_debug(f"Failed to generate plot for {self.dataset_name}: {exc}")
-            return None
-
-        else:
-            return plot_path_return
+        return ReportUtils.generate_plot(self.dataset, self.dataset_name)
 
 
 def standard_dataset_report(
