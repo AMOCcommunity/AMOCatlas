@@ -51,3 +51,4 @@ Available Array Functions
 .. autofunction:: lebras35n
 .. autofunction:: axmoc22s
 .. autofunction:: axmoc34s
+.. autofunction:: floridacurrent

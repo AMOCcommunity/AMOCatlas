@@ -20,6 +20,7 @@ from .axmoc34s import read_axmoc34s
 from .calafat2025 import read_calafat2025
 from .dso import read_dso
 from .fbc import read_fbc
+from .floridacurrent import read_floridacurrent
 from .fw2015 import read_fw2015
 from .lebras35n import read_lebras35n
 from .mocha26n import read_mocha
@@ -57,4 +58,5 @@ __all__ = [
     "read_axmoc34s",
     "read_ovide",
     "read_scotia",
+    "read_floridacurrent",
 ]

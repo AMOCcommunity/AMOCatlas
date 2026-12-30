@@ -247,6 +247,7 @@ ARRAY_NAMES = [
     "axmoc34s",  # AXMOC, heat and freshwater transport from sustained in situ observations 34.5°S
     "ovide",  # OVIDE - MOC intensity across the Greenland-Portugal A25 OVIDE line
     "scotia",  # SCOTIA - overturning across the Scotland-Canada line in neutral-density space
+    "floridacurrent",  # Florida Current transport from a submarine cable
 ]
 
 # Mapping from array names to their full descriptions
@@ -271,6 +272,7 @@ ARRAY_DESCRIPTIONS = {
     "axmoc34s": "AXMOC 34.5°S - AMOC, heat and freshwater transport from sustained in situ observations at 34.5°S",
     "ovide": "OVIDE - MOC intensity across the Greenland-Portugal A25 OVIDE line (altimetry + Argo/ISAS)",
     "scotia": "SCOTIA - Scotland-Canada overturning array, subpolar North Atlantic overturning in neutral-density space",
+    "floridacurrent": "Florida Current - Daily transport in the Florida Straits since 1982, from a submarine cable",
 }
 
 # Preferred units

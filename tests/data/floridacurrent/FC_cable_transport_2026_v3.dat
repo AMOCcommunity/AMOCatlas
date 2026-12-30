@@ -1,0 +1,70 @@
+%  DAILY FLORIDA CURRENT TRANSPORT ESTIMATES FROM CABLE VOLTAGES FOR 2026  
+% 
+%  These estimates are correlated to voltage data continuously recorded from  
+%  a submarine telecommunications cable spanning the Florida Straits between  
+%  West Palm Beach, Florida and Eight Mile Rock, Grand Bahama Island. 
+% 
+%  This data product is produced and publicly distributed by NOAA/AOML's 
+%  Western Boundary Time Series (WBTS) project.  Funding is provided by 
+%  NOAA/AOML and NOAA's Global Ocean Monitoring and Observing (GOMO) Program. 
+% 
+%  FILENAME: FC_cable_transport_2026_v3.dat 
+% 
+%  NOTE: The voltage data used to generate the daily Florida Current 
+%  transport estimates are now being corrected for the secular change in the 
+%  geomagnetic field over time. See Volkov et al., 2024:
+%  https://doi.org/10.1038/s41467-024-51879-5 
+%  
+%  NOTE: Beginning in November 2023, a mechanical issue with the Florida
+%  Straits submarine telecommunications cable has resulted in an interruption
+%  of this daily Florida Current transport time series.  We are working to 
+%  resolve the problem as soon as possible. 
+%  
+%  For further information, please visit the project web site at:
+%  https://www.aoml.noaa.gov/western-boundary-time-series/ 
+%  or contact: 
+%  
+%  Dr. Denis Volkov
+%  Denis.Volkov@noaa.gov
+%  (305) 361-4344 
+%  
+% 
+%  COLUMN 1 - Year 
+%  COLUMN 2 - Month 
+%  COLUMN 3 - Day 
+%  COLUMN 4 - Transport in Sverdrups (Sv), 1 Sv = 10^6 m^3 s^(-1) 
+%  COLUMN 5 - Quality Flag 
+%  
+%  Quality Flag:  0 - Cable data are good 
+%                 1 - Cable data are estimated without a filter 
+%                 2 - No cable data are available, no cross-strait pressure 
+%                     difference data are available 
+%                 3 - No cable data are available. FC transport calculated 
+%                     from cross-strait pressure differences* 
+% 
+%                 * Product based on bottom pressure measured by a 
+%                   pair of pressure gauges deployed at 27N in shallow 
+%                   waters on either side of the FC, with spurious tendencies
+%                   corrected using satellite altimetry data. 
+%                   See Volkov et al., 2025:
+%                   https://doi.org/10.1029/2025GL115897
+% 
+% 
+%  Table updated: 13-Jan-2026
+% 
+%
+%    Year   Month    Day     Transport   Flag
+%                              [Sv] 
+     2026     1       1        NaN        2
+     2026     1       2        NaN        2
+     2026     1       3        NaN        2
+     2026     1       4        NaN        2
+     2026     1       5        NaN        2
+     2026     1       6        NaN        2
+     2026     1       7        NaN        2
+     2026     1       8        NaN        2
+     2026     1       9        NaN        2
+     2026     1      10        NaN        2
+     2026     1      11        NaN        2
+     2026     1      12        NaN        2
+     2026     1      13        NaN        2

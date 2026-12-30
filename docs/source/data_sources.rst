@@ -161,3 +161,9 @@ scotia
 .. automodule:: amocatlas.data_sources.scotia
    :members:
    :undoc-members:
+
+floridacurrent
+~~~~~~~~~~~~~~
+.. automodule:: amocatlas.data_sources.floridacurrent
+   :members:
+   :undoc-members:

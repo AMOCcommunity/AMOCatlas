@@ -57,6 +57,7 @@ AMOCatlas serves two kinds of source, distinguished below. **Observing arrays** 
 | **SCOTIA** | Scotland–Canada | Overturning in neutral-density space, subpolar North Atlantic | `read.scotia()` |
 | **RAPID** | 26°N | MOC and overturning transports since 2004 | `read.rapid()` |
 | **MOCHA** | 26°N | Meridional heat transport since 2004 | `read.mocha()` |
+| **Florida Current** | Florida Straits, 27°N | Daily transport since 1982 from a submarine cable; pressure gauges and altimetry where flagged | `read.floridacurrent()` |
 | **MOVE** | 16°N | Meridional overturning since 2001 | `read.move()` |
 | **SAMBA** | 34.5°S | South Atlantic MOC *anomaly* | `read.samba()` |
 

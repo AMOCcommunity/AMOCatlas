@@ -27,6 +27,7 @@ AMOCatlas provides automated reports for all supported datasets so that you can 
    axmoc34s_report
    ovide_report
    scotia_report
+   floridacurrent_report
 
 Report Features
 ---------------
