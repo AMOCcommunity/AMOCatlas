@@ -541,6 +541,27 @@ def download_file(
     return str(local_filename)
 
 
+def list_ftp_folder(url: str) -> list[str]:
+    """List the file names in a folder on an anonymous FTP server.
+
+    Parameters
+    ----------
+    url : str
+        FTP address of the folder.
+
+    Returns
+    -------
+    list of str
+        Names of the files and folders in it.
+
+    """
+    parsed_url = urlparse(url)
+    with FTP(parsed_url.netloc, timeout=DOWNLOAD_TIMEOUT[1]) as ftp:
+        ftp.login()  # anonymous login
+        ftp.cwd(parsed_url.path)
+        return ftp.nlst()
+
+
 def _write_provenance_sidecar(
     local_filename: Path, url: str, headers: dict[str, str]
 ) -> None:

@@ -22,8 +22,8 @@ jobs:
       # 3.13 cell is continue-on-error, so it never triggers this cancellation.
       fail-fast: true
       matrix:
-        # Ubuntu covers the full Python range; macOS and Windows run one version
-        # only (they catch platform issues, not version issues). Coverage is gated
+        # Ubuntu covers the full Python range; Windows runs one version only
+        # (platform issues, not version issues); macOS runs weekly, in tests_macos.yml. Coverage is gated
         # on the ubuntu-latest / 3.12 cell.
         os: [ubuntu-latest]
         python-version: ["3.10", "3.11", "3.12"]
@@ -31,8 +31,6 @@ jobs:
           - os: ubuntu-latest
             python-version: "3.13"
             experimental: true
-          - os: macos-latest
-            python-version: "3.12"
           - os: windows-latest
             python-version: "3.12"
 

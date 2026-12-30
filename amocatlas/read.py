@@ -50,6 +50,7 @@ from .data_sources import (
     read_calafat2025,
     read_dso,
     read_fbc,
+    read_floridacurrent,
     read_fw2015,
     read_lebras35n,
     read_mocha,
@@ -69,6 +70,7 @@ from .data_sources.axmoc34s import AXMOC34S_DEFAULT_FILES
 from .data_sources.calafat2025 import CALAFAT2025_DEFAULT_FILES
 from .data_sources.dso import DSO_DEFAULT_FILES
 from .data_sources.fbc import FBC_DEFAULT_FILES
+from .data_sources.floridacurrent import FLORIDACURRENT_DEFAULT_FILES
 from .data_sources.fw2015 import FW2015_DEFAULT_FILES
 from .data_sources.lebras35n import LEBRAS35N_DEFAULT_FILES
 from .data_sources.mocha26n import MOCHA_DEFAULT_FILES
@@ -108,6 +110,7 @@ STANDARD_DATASOURCES = {
     "axmoc34s",
     "ovide",
     "scotia",
+    "floridacurrent",
 }
 
 
@@ -480,6 +483,11 @@ scotia = _create_array_function(
     "SCOTIA",
     available_files=SCOTIA_DEFAULT_FILES,
 )
+floridacurrent = _create_array_function(
+    read_floridacurrent,
+    "Florida Current",
+    available_files=FLORIDACURRENT_DEFAULT_FILES,
+)
 
 # Define __all__ to control what's exported
 __all__ = [
@@ -503,6 +511,7 @@ __all__ = [
     "axmoc34s",
     "ovide",
     "scotia",
+    "floridacurrent",
 ]
 
 

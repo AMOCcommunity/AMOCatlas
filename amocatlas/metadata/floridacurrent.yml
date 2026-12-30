@@ -1,0 +1,44 @@
+metadata:
+  description: "Daily volume transport of the Florida Current between Florida and Grand Bahama Island, estimated from the voltage on a submarine cable"
+  program: "WBTS"
+  project: "Western Boundary Time Series"
+  weblink: "https://www.aoml.noaa.gov/phod/floridacurrent/data_access.php"
+  comment: >
+    Dataset accessed and processed via http://github.com/AMOCcommunity/amocatlas
+  acknowledgement: >
+    These data are produced and publicly distributed by the Western Boundary Time Series (WBTS) project of NOAA/AOML. Funding is provided by NOAA/AOML and NOAA's Global Ocean Monitoring and Observing (GOMO) Program.
+  citation: >
+    Volkov, D. L., Smith, R. H., Garcia, R. F., Smeed, D. A., Moat, B. I., Johns, W. E., and Baringer, M. O. (2024). Florida Current transport observations reveal four decades of steady state. Nature Communications, 15, 7780. https://doi.org/10.1038/s41467-024-51879-5
+  references: >
+    Transports with quality flag 3: https://doi.org/10.1029/2025GL115897
+  featureType: timeSeries
+  Conventions: CF-1.8, ACDD-1.3
+  report_plot_variable: TRANS_FC
+  contributor_name: "Denis Volkov"
+  contributor_role: "pointOfContact"
+  contributor_role_vocabulary: "https://vocab.nerc.ac.uk/collection/G04/current/"
+  contributing_institutions: "NOAA AOML"
+
+files:
+  FC_cable_transport:
+    source_url: "ftp://ftp.aoml.noaa.gov/phod/pub/cable/"
+    data_product: "Daily volume transport of the Florida Current, joined from the yearly files FC_cable_transport_YYYY"
+    variable_mapping:
+      "time": "TIME"
+      "transport": "TRANS_FC"
+      "flag": "TRANS_FC_FLAG"
+    original_variable_metadata:
+      "transport":
+        long_name: "Florida Current transport"
+        description: "Daily volume transport of the Florida Current from submarine cable voltages, and from cross-strait pressure differences where the quality flag is 3"
+        comment: "Not all values are cable data: where TRANS_FC_FLAG is 3, the transport is calculated from bottom pressure on both sides of the strait, corrected with satellite altimetry. There is no file for 1999, so TIME has no values in that year."
+        units: sverdrup
+        standard_name: ocean_volume_transport_across_line
+        ancillary_variables: TRANS_FC_FLAG
+      "flag":
+        long_name: "quality flag of the Florida Current transport"
+        description: "Quality flag from NOAA. 0: cable data are good; 1: cable data are estimated without a filter; 2: no cable data; 3: no cable data, transport calculated from cross-strait pressure differences"
+        comment: "Missing before 2000 and on part of the days in 2000, where NOAA gives no flag."
+        units: "1"
+        flag_values: [0.0, 1.0, 2.0, 3.0]
+        flag_meanings: "good_cable_data cable_data_estimated_without_filter no_cable_data transport_from_cross_strait_pressure_differences"

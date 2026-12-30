@@ -197,8 +197,8 @@ def test_load_sample_dataset():
     assert "time" in ds.variables
 ```
 
-CI runs the fast tests on Windows, macOS, and Linux across supported Python versions on pull
-requests and pushes to `main`; see the Actions tab for results.
+CI runs the fast tests on Windows and Linux across supported Python versions on pull
+requests, and on macOS weekly and by hand before a release (`tests_macos.yml`); see the Actions tab for results.
 
 ---
 

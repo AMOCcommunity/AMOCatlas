@@ -1,0 +1,408 @@
+%  DAILY FLORIDA CURRENT TRANSPORT ESTIMATES FROM CABLE VOLTAGES FOR 2000
+%
+%  These estimates are correlated to voltage data continuously recorded from 
+%  a submarine telecommunications cable spanning the Florida Straits between
+%  West Palm Beach, Florida and Eight Mile Rock, Grand Bahama Island.
+%
+%  This data product is produced and publicly distributed by NOAA/AOML's
+%  Western Boundary Time Series (WBTS) project.  Funding is provided by
+%  NOAA/AOML and NOAA's Global Ocean Monitoring and Observing (GOMO) Program.
+%
+%  FILENAME: FC_cable_transport_2000_v2.dat
+%
+%  NOTE: The voltage data used to generate the daily Florida Current 
+%  transport estimates are now being corrected for the secular change in the
+%  geomagnetic field over time.  See Volkov et al., 2024:
+%  https://doi.org/10.1038/s41467-024-51879-5
+%
+%  For further information, please visit the project web site at:
+%  https://www.aoml.noaa.gov/western-boundary-time-series/
+%  or contact:
+%
+%  Dr. Denis Volkov
+%  Denis.Volkov@noaa.gov
+%  (305) 361-4344 
+%
+%
+%  COLUMN 1 - Year
+%  COLUMN 2 - Month
+%  COLUMN 3 - Day
+%  COLUMN 4 - Transport in Sverdrups (Sv), 1 Sv = 10^6 m^3 s^(-1)
+%  COLUMN 5 - Quality Flag
+%
+%  Quality Flag:  0 - Cable data are good
+%                 1 - Cable data are estimated without a filter
+%                 2 - No cable data are available
+% 
+% 
+%  Table updated: 28-Aug-2024
+% 
+%
+%  Year  Month  Day   Transport   Flag
+%                       [Sv] 
+   2000     1    1       NaN     NaN 
+   2000     1    2       NaN     NaN 
+   2000     1    3       NaN     NaN 
+   2000     1    4       NaN     NaN 
+   2000     1    5       NaN     NaN 
+   2000     1    6       NaN     NaN 
+   2000     1    7       NaN     NaN 
+   2000     1    8       NaN     NaN 
+   2000     1    9       NaN     NaN 
+   2000     1   10       NaN     NaN 
+   2000     1   11       NaN     NaN 
+   2000     1   12       NaN     NaN 
+   2000     1   13       NaN     NaN 
+   2000     1   14       NaN     NaN 
+   2000     1   15       NaN     NaN 
+   2000     1   16       NaN     NaN 
+   2000     1   17       NaN     NaN 
+   2000     1   18       NaN     NaN 
+   2000     1   19       NaN     NaN 
+   2000     1   20       NaN     NaN 
+   2000     1   21       NaN     NaN 
+   2000     1   22       NaN     NaN 
+   2000     1   23       NaN     NaN 
+   2000     1   24       NaN     NaN 
+   2000     1   25       NaN     NaN 
+   2000     1   26       NaN     NaN 
+   2000     1   27       NaN     NaN 
+   2000     1   28       NaN     NaN 
+   2000     1   29       NaN     NaN 
+   2000     1   30       NaN     NaN 
+   2000     1   31       NaN     NaN 
+   2000     2    1       NaN     NaN 
+   2000     2    2       NaN     NaN 
+   2000     2    3       NaN     NaN 
+   2000     2    4       NaN     NaN 
+   2000     2    5       NaN     NaN 
+   2000     2    6       NaN     NaN 
+   2000     2    7       NaN     NaN 
+   2000     2    8       NaN     NaN 
+   2000     2    9       NaN     NaN 
+   2000     2   10       NaN     NaN 
+   2000     2   11       NaN     NaN 
+   2000     2   12       NaN     NaN 
+   2000     2   13       NaN     NaN 
+   2000     2   14       NaN     NaN 
+   2000     2   15       NaN     NaN 
+   2000     2   16       NaN     NaN 
+   2000     2   17       NaN     NaN 
+   2000     2   18       NaN     NaN 
+   2000     2   19       NaN     NaN 
+   2000     2   20       NaN     NaN 
+   2000     2   21       NaN     NaN 
+   2000     2   22       NaN     NaN 
+   2000     2   23       NaN     NaN 
+   2000     2   24       NaN     NaN 
+   2000     2   25       NaN     NaN 
+   2000     2   26       NaN     NaN 
+   2000     2   27       NaN     NaN 
+   2000     2   28       NaN     NaN 
+   2000     2   29       NaN     NaN 
+   2000     3    1       NaN     NaN 
+   2000     3    2       NaN     NaN 
+   2000     3    3       NaN     NaN 
+   2000     3    4       NaN     NaN 
+   2000     3    5       NaN     NaN 
+   2000     3    6       NaN     NaN 
+   2000     3    7       NaN     NaN 
+   2000     3    8       NaN     NaN 
+   2000     3    9       NaN     NaN 
+   2000     3   10       NaN     NaN 
+   2000     3   11       NaN     NaN 
+   2000     3   12       NaN     NaN 
+   2000     3   13       NaN     NaN 
+   2000     3   14       NaN     NaN 
+   2000     3   15       NaN     NaN 
+   2000     3   16       NaN     NaN 
+   2000     3   17       NaN     NaN 
+   2000     3   18       NaN     NaN 
+   2000     3   19       NaN     NaN 
+   2000     3   20       NaN     NaN 
+   2000     3   21       NaN     NaN 
+   2000     3   22       NaN     NaN 
+   2000     3   23       NaN     NaN 
+   2000     3   24       NaN     NaN 
+   2000     3   25       NaN     NaN 
+   2000     3   26       NaN     NaN 
+   2000     3   27       NaN     NaN 
+   2000     3   28       NaN     NaN 
+   2000     3   29       NaN     NaN 
+   2000     3   30       NaN     NaN 
+   2000     3   31       NaN     NaN 
+   2000     4    1       NaN     NaN 
+   2000     4    2       NaN     NaN 
+   2000     4    3       NaN     NaN 
+   2000     4    4       NaN     NaN 
+   2000     4    5       NaN     NaN 
+   2000     4    6       NaN     NaN 
+   2000     4    7       NaN     NaN 
+   2000     4    8       NaN     NaN 
+   2000     4    9       NaN     NaN 
+   2000     4   10       NaN     NaN 
+   2000     4   11       NaN     NaN 
+   2000     4   12       NaN     NaN 
+   2000     4   13       NaN     NaN 
+   2000     4   14       NaN     NaN 
+   2000     4   15       NaN     NaN 
+   2000     4   16       NaN     NaN 
+   2000     4   17       NaN     NaN 
+   2000     4   18       NaN     NaN 
+   2000     4   19       NaN     NaN 
+   2000     4   20       NaN     NaN 
+   2000     4   21       NaN     NaN 
+   2000     4   22       NaN     NaN 
+   2000     4   23       NaN     NaN 
+   2000     4   24       NaN     NaN 
+   2000     4   25       NaN     NaN 
+   2000     4   26       NaN     NaN 
+   2000     4   27       NaN     NaN 
+   2000     4   28       NaN     NaN 
+   2000     4   29       NaN     NaN 
+   2000     4   30       NaN     NaN 
+   2000     5    1       NaN     NaN 
+   2000     5    2       NaN     NaN 
+   2000     5    3       NaN     NaN 
+   2000     5    4       NaN     NaN 
+   2000     5    5       NaN     NaN 
+   2000     5    6       NaN     NaN 
+   2000     5    7       NaN     NaN 
+   2000     5    8       NaN     NaN 
+   2000     5    9       NaN     NaN 
+   2000     5   10       NaN     NaN 
+   2000     5   11       NaN     NaN 
+   2000     5   12       NaN     NaN 
+   2000     5   13       NaN     NaN 
+   2000     5   14       NaN     NaN 
+   2000     5   15       NaN     NaN 
+   2000     5   16       NaN     NaN 
+   2000     5   17       NaN     NaN 
+   2000     5   18       NaN     NaN 
+   2000     5   19       NaN     NaN 
+   2000     5   20       NaN     NaN 
+   2000     5   21       NaN     NaN 
+   2000     5   22       NaN     NaN 
+   2000     5   23       NaN     NaN 
+   2000     5   24       NaN     NaN 
+   2000     5   25       NaN     NaN 
+   2000     5   26       NaN     NaN 
+   2000     5   27       NaN     NaN 
+   2000     5   28       NaN     NaN 
+   2000     5   29       NaN     NaN 
+   2000     5   30       NaN     NaN 
+   2000     5   31       NaN     NaN 
+   2000     6    1       NaN       2 
+   2000     6    2       NaN       2 
+   2000     6    3       NaN       2 
+   2000     6    4       NaN       2 
+   2000     6    5       NaN       2 
+   2000     6    6       NaN       2 
+   2000     6    7       NaN       2 
+   2000     6    8       NaN       2 
+   2000     6    9       NaN       2 
+   2000     6   10       NaN       2 
+   2000     6   11       NaN       2 
+   2000     6   12       NaN       2 
+   2000     6   13       NaN       2 
+   2000     6   14       NaN       2 
+   2000     6   15       NaN       2 
+   2000     6   16       NaN       2 
+   2000     6   17       NaN       2 
+   2000     6   18       NaN       2 
+   2000     6   19      36.3       1 
+   2000     6   20      38.0       1 
+   2000     6   21      37.5       1 
+   2000     6   22      37.9       1 
+   2000     6   23      37.0       1 
+   2000     6   24      37.4       0 
+   2000     6   25      38.1       0 
+   2000     6   26      36.8       0 
+   2000     6   27      34.5       0 
+   2000     6   28      33.9       0 
+   2000     6   29      32.1       1 
+   2000     6   30      33.9       1 
+   2000     7    1      35.6       1 
+   2000     7    2       NaN       2 
+   2000     7    3       NaN       2 
+   2000     7    4      36.7       1 
+   2000     7    5      36.4       1 
+   2000     7    6      34.5       1 
+   2000     7    7      34.9       1 
+   2000     7    8      34.7       1 
+   2000     7    9      34.9       0 
+   2000     7   10      33.7       0 
+   2000     7   11      31.8       0 
+   2000     7   12      30.5       0 
+   2000     7   13      29.9       0 
+   2000     7   14      30.7       0 
+   2000     7   15      32.9       0 
+   2000     7   16      33.7       0 
+   2000     7   17      33.6       0 
+   2000     7   18      33.2       0 
+   2000     7   19      32.4       0 
+   2000     7   20      29.4       0 
+   2000     7   21      29.4       0 
+   2000     7   22      30.2       0 
+   2000     7   23      30.9       0 
+   2000     7   24      31.9       0 
+   2000     7   25      31.5       0 
+   2000     7   26      31.5       0 
+   2000     7   27      32.1       0 
+   2000     7   28      32.6       0 
+   2000     7   29      33.1       0 
+   2000     7   30      34.0       1 
+   2000     7   31      32.4       1 
+   2000     8    1      29.2       1 
+   2000     8    2       NaN       2 
+   2000     8    3       NaN       2 
+   2000     8    4      29.2       1 
+   2000     8    5      29.2       1 
+   2000     8    6      30.8       1 
+   2000     8    7       NaN       2 
+   2000     8    8       NaN       2 
+   2000     8    9      29.8       1 
+   2000     8   10      30.7       1 
+   2000     8   11      31.6       1 
+   2000     8   12      33.3       1 
+   2000     8   13      33.4       1 
+   2000     8   14      32.7       0 
+   2000     8   15      31.9       0 
+   2000     8   16      32.2       0 
+   2000     8   17      32.7       0 
+   2000     8   18      33.2       0 
+   2000     8   19      33.1       0 
+   2000     8   20      30.8       0 
+   2000     8   21      27.8       0 
+   2000     8   22      27.2       0 
+   2000     8   23      27.7       0 
+   2000     8   24      28.7       0 
+   2000     8   25      29.9       0 
+   2000     8   26      30.4       0 
+   2000     8   27      30.6       0 
+   2000     8   28      31.2       0 
+   2000     8   29      31.0       0 
+   2000     8   30      28.6       1 
+   2000     8   31      30.1       1 
+   2000     9    1      31.5       1 
+   2000     9    2       NaN       2 
+   2000     9    3       NaN       2 
+   2000     9    4      32.0       1 
+   2000     9    5      33.6       1 
+   2000     9    6      34.0       1 
+   2000     9    7      33.5       1 
+   2000     9    8      34.2       1 
+   2000     9    9      32.6       0 
+   2000     9   10      31.7       0 
+   2000     9   11      32.5       0 
+   2000     9   12      36.2       0 
+   2000     9   13      33.5       0 
+   2000     9   14      31.2       0 
+   2000     9   15      30.8       0 
+   2000     9   16      30.0       0 
+   2000     9   17      29.2       0 
+   2000     9   18      27.6       0 
+   2000     9   19      26.9       0 
+   2000     9   20      27.1       0 
+   2000     9   21      27.7       0 
+   2000     9   22      28.6       0 
+   2000     9   23      28.1       0 
+   2000     9   24      28.2       0 
+   2000     9   25      29.4       0 
+   2000     9   26      31.2       0 
+   2000     9   27      31.1       0 
+   2000     9   28      30.6       0 
+   2000     9   29      32.3       1 
+   2000     9   30      34.5       1 
+   2000    10    1      37.4       1 
+   2000    10    2       NaN       2 
+   2000    10    3       NaN       2 
+   2000    10    4      35.9       1 
+   2000    10    5      36.8       1 
+   2000    10    6      37.7       1 
+   2000    10    7      36.9       1 
+   2000    10    8      35.6       1 
+   2000    10    9      34.3       0 
+   2000    10   10      32.4       0 
+   2000    10   11      31.4       0 
+   2000    10   12      31.1       0 
+   2000    10   13      28.7       0 
+   2000    10   14      27.7       0 
+   2000    10   15      29.1       0 
+   2000    10   16      32.3       0 
+   2000    10   17      31.8       0 
+   2000    10   18      29.5       0 
+   2000    10   19      30.1       0 
+   2000    10   20      29.8       0 
+   2000    10   21      26.9       0 
+   2000    10   22      25.5       0 
+   2000    10   23      27.3       0 
+   2000    10   24      29.1       0 
+   2000    10   25      30.3       0 
+   2000    10   26      30.6       0 
+   2000    10   27      30.8       0 
+   2000    10   28      31.9       0 
+   2000    10   29      31.8       0 
+   2000    10   30      30.9       1 
+   2000    10   31      29.2       1 
+   2000    11    1      29.2       1 
+   2000    11    2       NaN       2 
+   2000    11    3       NaN       2 
+   2000    11    4      29.5       1 
+   2000    11    5      32.4       1 
+   2000    11    6      30.5       1 
+   2000    11    7      29.5       1 
+   2000    11    8      28.6       1 
+   2000    11    9      28.7       0 
+   2000    11   10      28.5       0 
+   2000    11   11      29.2       0 
+   2000    11   12      29.9       0 
+   2000    11   13      29.4       0 
+   2000    11   14      29.4       0 
+   2000    11   15      28.9       0 
+   2000    11   16      28.6       0 
+   2000    11   17      28.9       0 
+   2000    11   18      30.6       0 
+   2000    11   19      32.4       0 
+   2000    11   20      33.0       0 
+   2000    11   21      31.8       0 
+   2000    11   22      33.1       0 
+   2000    11   23      34.0       0 
+   2000    11   24      33.9       0 
+   2000    11   25      32.7       0 
+   2000    11   26      32.1       0 
+   2000    11   27      32.7       0 
+   2000    11   28      33.8       0 
+   2000    11   29      33.5       1 
+   2000    11   30      33.9       1 
+   2000    12    1      35.4       1 
+   2000    12    2       NaN       2 
+   2000    12    3       NaN       2 
+   2000    12    4      37.8       1 
+   2000    12    5      36.8       1 
+   2000    12    6      36.0       1 
+   2000    12    7      31.8       1 
+   2000    12    8      30.0       1 
+   2000    12    9      30.8       0 
+   2000    12   10      34.0       0 
+   2000    12   11      35.0       0 
+   2000    12   12      35.4       0 
+   2000    12   13      35.2       0 
+   2000    12   14      35.6       0 
+   2000    12   15      34.2       0 
+   2000    12   16      32.1       0 
+   2000    12   17      32.3       0 
+   2000    12   18      32.8       0 
+   2000    12   19      32.9       0 
+   2000    12   20      30.4       0 
+   2000    12   21      27.9       0 
+   2000    12   22      27.8       0 
+   2000    12   23      27.9       1 
+   2000    12   24      28.5       1 
+   2000    12   25      30.9       1 
+   2000    12   26       NaN       2 
+   2000    12   27      33.6       1 
+   2000    12   28      35.5       1 
+   2000    12   29      35.7       1 
+   2000    12   30      35.8       1 
+   2000    12   31      37.5       1 

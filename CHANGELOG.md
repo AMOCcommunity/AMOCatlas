@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- New reader for the NOAA Florida Current cable transport (`read.floridacurrent()`), daily since 1982 with NOAA's quality flag (#192)
+
 ### Changed
 - Module `amocatlas.standardise` is now `amocatlas.standard`, and `standardise_data` is `to_standard`; output files are unchanged.
 - Public names no longer use a word with two spellings (`standardise`/`standardize`, `normalize`, `sanitize`, `analyze`, `summarize`).
