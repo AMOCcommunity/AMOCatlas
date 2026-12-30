@@ -748,3 +748,344 @@ class TestReportGenerationFallbacks:
         assert stats["total_variables"] == 3
         for var_name in ["string_var", "bool_var", "datetime_var"]:
             assert var_name in stats["variables"]
+
+
+class TestMultidimReportPlotting:
+    """Tests for 3D and multi-dimensional variable plotting in report generation."""
+
+    def test_generate_plot_calafat2025_3d_mht(self, tmp_path, monkeypatch):
+        """CALAFAT2025 3D MHT(lat, TIME, N_ENSEMBLE) averages over N_ENSEMBLE in report."""
+        import numpy as np
+
+        from amocatlas import plotters
+
+        rng = np.random.default_rng(1)
+        times = pd.date_range("2004-02-15", periods=10, freq="QE")
+        ds = xr.Dataset(
+            {
+                "HTC": (
+                    ["number_regions", "TIME", "N_ENSEMBLE"],
+                    rng.normal(size=(11, 10, 15)),
+                    {"long_name": "Heat Transport Convergence", "units": "PW"},
+                ),
+                "MHT": (
+                    ["lat", "TIME", "N_ENSEMBLE"],
+                    rng.normal(loc=0.5, scale=0.2, size=(12, 10, 15)),
+                    {"long_name": "MHT", "units": "PW"},
+                ),
+            },
+            coords={
+                "TIME": times,
+                "LATITUDE": (
+                    ["lat"],
+                    np.linspace(-35.0, 65.0, 12),
+                    {"long_name": "Latitude", "units": "degree_north"},
+                ),
+                "N_ENSEMBLE": (
+                    ["N_ENSEMBLE"],
+                    np.arange(15),
+                    {"long_name": "realization", "standard_name": "realization"},
+                ),
+            },
+        )
+
+        captured: dict[str, str] = {}
+        orig_plot_3d = plotters.plot_amoc_3d_data
+
+        def spy_plot_3d(*args, **kwargs):
+            fig, ax = orig_plot_3d(*args, **kwargs)
+            captured["varname"] = kwargs.get("varname", "")
+            captured["title"] = ax.get_title()
+            return fig, ax
+
+        monkeypatch.setattr(plotters, "plot_amoc_3d_data", spy_plot_3d)
+
+        plot_path = ReportUtils.generate_plot(ds, "calafat2025")
+        assert plot_path == "../_static/reports/calafat2025_3d_reduced.png"
+        saved = tmp_path / "calafat2025_3d_reduced.png"
+        assert saved.exists() and saved.stat().st_size > 1000
+        assert captured["varname"] == "MHT"
+        assert "mean over N_ENSEMBLE" in captured["title"]
+
+        # Verify RST report embeds the generated figure
+        rep = report.StandardDatasetReport("calafat2025", ds)
+        rst = report._generate_rst_report(rep)
+        assert ".. figure:: ../_static/reports/calafat2025_3d_reduced.png" in rst
+
+    def test_generate_plot_move_3d_prefers_science_over_aux_latitude(
+        self, tmp_path, monkeypatch
+    ):
+        """MOVE gridded files plot 3D VCUR/TEMP rather than 2D LATITUDE_VARYING."""
+        import numpy as np
+
+        from amocatlas import plotters
+
+        rng = np.random.default_rng(2)
+        times = pd.date_range("2010-01-01", periods=10, freq="D")
+        pressures = np.linspace(1250.0, 4950.0, 6)
+
+        ds_currents = xr.Dataset(
+            {
+                "LATITUDE_VARYING": (
+                    ["DIMSTATION", "TIME"],
+                    np.vstack([np.full(10, 16.33), np.full(10, 16.34)]),
+                    {"long_name": "Latitude", "units": "degree_north"},
+                ),
+                "LONGITUDE_VARYING": (
+                    ["DIMSTATION", "TIME"],
+                    np.vstack([np.full(10, -60.61), np.full(10, -60.51)]),
+                    {"long_name": "Longitude", "units": "degree_east"},
+                ),
+                "DEPTH": (
+                    ["DIMSTATION", "TIME", "INSTRUMENT"],
+                    rng.uniform(500, 4500, size=(2, 10, 4)),
+                    {"long_name": "Depth", "units": "m"},
+                ),
+                "UCUR": (
+                    ["DIMSTATION", "TIME", "PRESSURE"],
+                    rng.normal(size=(2, 10, 6)),
+                    {"long_name": "Zonal velocity", "units": "m s-1"},
+                ),
+                "VCUR": (
+                    ["DIMSTATION", "TIME", "PRESSURE"],
+                    rng.normal(size=(2, 10, 6)),
+                    {"long_name": "Meridional velocity", "units": "m s-1"},
+                ),
+            },
+            coords={
+                "TIME": times,
+                "PRESSURE": (["PRESSURE"], pressures, {"units": "dbar"}),
+                "LATITUDE": (
+                    ["DIMSTATION"],
+                    [16.33, 16.34],
+                    {"units": "degree_north"},
+                ),
+            },
+        )
+
+        captured: list[tuple[str, str]] = []
+        orig_plot_3d = plotters.plot_amoc_3d_data
+
+        def spy_plot_3d(*args, **kwargs):
+            fig, ax = orig_plot_3d(*args, **kwargs)
+            captured.append((kwargs.get("varname", ""), ax.get_title()))
+            return fig, ax
+
+        monkeypatch.setattr(plotters, "plot_amoc_3d_data", spy_plot_3d)
+
+        path_cur = ReportUtils.generate_plot(ds_currents, "move_currents")
+        assert path_cur == "../_static/reports/move_currents_3d_reduced.png"
+        assert (tmp_path / "move_currents_3d_reduced.png").stat().st_size > 1000
+        assert captured[-1][0] == "VCUR"
+        assert "DIMSTATION[0]" in captured[-1][1]
+        assert "16.33°N" in captured[-1][1]
+
+        # MOVE T/S dataset selects 3D TEMP over 2D LATITUDE_VARYING
+        ds_ts = xr.Dataset(
+            {
+                "LATITUDE_VARYING": (
+                    ["DIMSTATION", "TIME"],
+                    np.vstack([np.full(10, 15.45), np.full(10, 16.34)]),
+                ),
+                "PSAL": (
+                    ["DIMSTATION", "TIME", "PRESSURE"],
+                    rng.normal(loc=35.0, scale=0.5, size=(2, 10, 6)),
+                    {"long_name": "Salinity", "units": "1"},
+                ),
+                "TEMP": (
+                    ["DIMSTATION", "TIME", "PRESSURE"],
+                    rng.normal(loc=10.0, scale=5.0, size=(2, 10, 6)),
+                    {"long_name": "Temperature", "units": "degree_C"},
+                ),
+            },
+            coords={
+                "TIME": times,
+                "PRESSURE": (["PRESSURE"], pressures, {"units": "dbar"}),
+                "LATITUDE": (
+                    ["DIMSTATION"],
+                    [15.45, 16.34],
+                    {"units": "degree_north"},
+                ),
+            },
+        )
+        path_ts = ReportUtils.generate_plot(ds_ts, "move_ts")
+        assert path_ts == "../_static/reports/move_ts_3d_reduced.png"
+        assert (tmp_path / "move_ts_3d_reduced.png").stat().st_size > 1000
+        assert captured[-1][0] == "TEMP"
+        assert "15.45°N" in captured[-1][1]
+
+    def test_generate_plot_move_2d_vcur_first_latitude_squeeze(
+        self, tmp_path, monkeypatch
+    ):
+        """2D VCUR(TIME, LATITUDE) with 2 moorings plots first latitude index as 1D."""
+        import numpy as np
+
+        from amocatlas import plotters
+
+        times = pd.date_range("2020-01-01", periods=10, freq="D")
+        vals = np.column_stack([np.linspace(-0.2, 0.2, 10), np.linspace(0.5, 0.9, 10)])
+        ds = xr.Dataset(
+            {
+                "VCUR": (
+                    ["TIME", "LATITUDE"],
+                    vals,
+                    {"long_name": "Meridional velocity", "units": "m s-1"},
+                )
+            },
+            coords={
+                "TIME": times,
+                "LATITUDE": (
+                    ["LATITUDE"],
+                    [16.33, 16.34],
+                    {"long_name": "Latitude", "units": "degree_north"},
+                ),
+            },
+        )
+
+        captured: dict[str, object] = {}
+        orig_plot_3d = plotters.plot_amoc_3d_data
+
+        def spy_plot_3d(*args, **kwargs):
+            fig, ax = orig_plot_3d(*args, **kwargs)
+            captured["title"] = ax.get_title()
+            captured["ydata"] = ax.lines[0].get_ydata().copy()
+            return fig, ax
+
+        monkeypatch.setattr(plotters, "plot_amoc_3d_data", spy_plot_3d)
+
+        path = ReportUtils.generate_plot(ds, "move_vcur_2d")
+        assert path == "../_static/reports/move_vcur_2d_timeseries.png"
+        assert (tmp_path / "move_vcur_2d_timeseries.png").stat().st_size > 1000
+        assert "LATITUDE[0] = 16.33°N" in str(captured["title"])
+        assert np.allclose(captured["ydata"], vals[:, 0])
+
+    def test_generate_plot_arcticgateway_3d(self, tmp_path, monkeypatch):
+        """Arctic Gateway 3D VCUR(TIME, DEPTH, LONGITUDE) plots section-mean depth profile."""
+        import numpy as np
+
+        from amocatlas import plotters
+
+        rng = np.random.default_rng(3)
+        times = pd.date_range("2015-01-15", periods=8, freq="MS")
+        vcur = rng.normal(loc=0.05, scale=0.1, size=(8, 6, 15))
+        vcur[:, 3:, 0] = np.nan
+        ds = xr.Dataset(
+            {
+                "CT": (
+                    ["TIME", "DEPTH", "LONGITUDE"],
+                    rng.normal(loc=1.5, scale=1.0, size=(8, 6, 15)),
+                    {"long_name": "Cons. Temperature", "units": "degree_C"},
+                ),
+                "SA": (
+                    ["TIME", "DEPTH", "LONGITUDE"],
+                    rng.normal(loc=34.5, scale=0.5, size=(8, 6, 15)),
+                    {"long_name": "Abs. Salinity", "units": "g kg-1"},
+                ),
+                "VCUR": (
+                    ["TIME", "DEPTH", "LONGITUDE"],
+                    vcur,
+                    {"long_name": "V Velocity", "units": "m s-1"},
+                ),
+            },
+            coords={
+                "TIME": times,
+                "DEPTH": (["DEPTH"], [0, 50, 100, 200, 350, 500], {"units": "m"}),
+                "LONGITUDE": (
+                    ["LONGITUDE"],
+                    np.linspace(-20.0, 10.0, 15),
+                    {"units": "degree_east"},
+                ),
+            },
+        )
+
+        captured: dict[str, str] = {}
+        orig_plot_3d = plotters.plot_amoc_3d_data
+
+        def spy_plot_3d(*args, **kwargs):
+            fig, ax = orig_plot_3d(*args, **kwargs)
+            captured["varname"] = kwargs.get("varname", "")
+            captured["title"] = ax.get_title()
+            return fig, ax
+
+        monkeypatch.setattr(plotters, "plot_amoc_3d_data", spy_plot_3d)
+
+        path = ReportUtils.generate_plot(ds, "fram_strait")
+        assert path == "../_static/reports/fram_strait_3d_reduced.png"
+        assert (tmp_path / "fram_strait_3d_reduced.png").stat().st_size > 1000
+        assert captured["varname"] == "VCUR"
+        assert "mean over LONGITUDE" in captured["title"]
+
+    def test_report_plot_variable_override_supports_3d(self, tmp_path):
+        """`report_plot_variable` can explicitly select a 3D variable over 1D/2D ones."""
+        import numpy as np
+
+        times = pd.date_range("2010-01-01", periods=6, freq="MS")
+        ds = xr.Dataset(
+            {
+                "MOC": (["TIME"], np.linspace(14.0, 18.0, 6)),
+                "TRANS_GAMMA": (["TIME", "GAMMA"], np.arange(18.0).reshape(6, 3)),
+                "MHT": (
+                    ["lat", "TIME", "N_ENSEMBLE"],
+                    np.arange(4 * 6 * 5, dtype=float).reshape(4, 6, 5),
+                    {"units": "PW"},
+                ),
+            },
+            coords={
+                "TIME": times,
+                "GAMMA": [26.0, 27.0, 28.0],
+                "LATITUDE": (
+                    ["lat"],
+                    [10.0, 20.0, 30.0, 40.0],
+                    {"units": "degree_north"},
+                ),
+                "N_ENSEMBLE": np.arange(5),
+            },
+            attrs={"report_plot_variable": "MHT"},
+        )
+
+        path = ReportUtils.generate_plot(ds, "override_3d")
+        assert path == "../_static/reports/override_3d_3d_reduced.png"
+        assert (tmp_path / "override_3d_3d_reduced.png").stat().st_size > 1000
+
+    def test_generate_plot_singleton_dims_and_graceful_mismatches(self, tmp_path):
+        """Singleton extra dimensions squeeze cleanly and unplottable 3D datasets return None."""
+        import numpy as np
+
+        times = pd.date_range("2020-01-01", periods=8, freq="D")
+
+        # 3D with singleton extra dim -> squeezed to 2D gridded plot
+        ds_3d_sq = xr.Dataset(
+            {
+                "TEMP": (
+                    ["TIME", "DEPTH", "SITE"],
+                    np.arange(8 * 4, dtype=float).reshape(8, 4, 1),
+                )
+            },
+            coords={"TIME": times, "DEPTH": [10.0, 50.0, 100.0, 200.0], "SITE": [0]},
+        )
+        p_2d = ReportUtils.generate_plot(ds_3d_sq, "squeezed_2d")
+        assert p_2d == "../_static/reports/squeezed_2d_2d_gridded.png"
+        assert (tmp_path / "squeezed_2d_2d_gridded.png").exists()
+
+        # 2D with singleton leading dim -> squeezed to 1D time series plot
+        ds_2d_sq = xr.Dataset(
+            {"MOC": (["LATITUDE", "TIME"], np.linspace(12.0, 16.0, 8).reshape(1, 8))},
+            coords={"TIME": times, "LATITUDE": [26.5]},
+        )
+        p_1d = ReportUtils.generate_plot(ds_2d_sq, "squeezed_1d")
+        assert p_1d == "../_static/reports/squeezed_1d_timeseries.png"
+        assert (tmp_path / "squeezed_1d_timeseries.png").exists()
+
+        # Static 3D variable without TIME dimension -> returns None gracefully
+        ds_no_time = xr.Dataset(
+            {"STATIC_3D": (["x", "y", "z"], np.ones((3, 4, 2)))},
+            coords={"TIME": times, "x": [0, 1, 2], "y": [0, 1, 2, 3], "z": [0, 1]},
+        )
+        assert ReportUtils.generate_plot(ds_no_time, "static_only") is None
+
+        # Non-numeric 3D variable -> returns None gracefully
+        ds_str = xr.Dataset(
+            {"LABELS": (["TIME", "x", "y"], np.full((8, 2, 2), "a"))},
+            coords={"TIME": times, "x": [0, 1], "y": [0, 1]},
+        )
+        assert ReportUtils.generate_plot(ds_str, "str_only") is None

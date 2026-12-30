@@ -446,3 +446,419 @@ def test_show_functions_edge_cases() -> None:
     # Use dimension 'x' which exists in our test dataset
     result3 = plotters.show_variables_by_dimension(minimal_ds, dimension_name="x")
     assert result3 is not None
+
+
+# ------------------------------------------------------------------------------------
+# Multi-dimensional (3D+) reduction and plotting tests
+# ------------------------------------------------------------------------------------
+
+
+def _make_calafat2025_dataset() -> xr.Dataset:
+    """Build a synthetic CALAFAT2025-like 3D MHT/HTC dataset."""
+    rng = np.random.default_rng(42)
+    times = pd.date_range("2004-02-15", periods=8, freq="QE")
+    lats = np.linspace(-35.0, 65.0, 12)
+    ensembles = np.arange(20)
+    mht_vals = rng.normal(loc=0.6, scale=0.25, size=(12, 8, 20))
+    htc_vals = rng.normal(loc=0.0, scale=0.15, size=(11, 8, 20))
+    return xr.Dataset(
+        {
+            "MHT": (
+                ["lat", "TIME", "N_ENSEMBLE"],
+                mht_vals,
+                {
+                    "long_name": "MHT",
+                    "standard_name": "northward_ocean_heat_transport",
+                    "units": "PW",
+                },
+            ),
+            "HTC": (
+                ["number_regions", "TIME", "N_ENSEMBLE"],
+                htc_vals,
+                {"long_name": "Heat Transport Convergence", "units": "PW"},
+            ),
+        },
+        coords={
+            "TIME": times,
+            "LATITUDE": (
+                ["lat"],
+                lats,
+                {"long_name": "Latitude", "units": "degree_north"},
+            ),
+            "N_ENSEMBLE": (
+                ["N_ENSEMBLE"],
+                ensembles,
+                {
+                    "long_name": "realization",
+                    "standard_name": "realization",
+                    "units": "1",
+                },
+            ),
+        },
+    )
+
+
+def _make_move_currents_dataset() -> xr.Dataset:
+    """Build a synthetic MOVE gridded currents dataset with 3D VCUR/UCUR."""
+    rng = np.random.default_rng(16)
+    times = pd.date_range("2010-01-01", periods=10, freq="D")
+    pressures = np.linspace(1250.0, 4950.0, 6)
+    vcur_vals = rng.normal(loc=-0.1, scale=0.12, size=(2, 10, 6))
+    ucur_vals = rng.normal(loc=0.05, scale=0.08, size=(2, 10, 6))
+    return xr.Dataset(
+        {
+            "VCUR": (
+                ["DIMSTATION", "TIME", "PRESSURE"],
+                vcur_vals,
+                {"long_name": "Meridional velocity", "units": "m s-1"},
+            ),
+            "UCUR": (
+                ["DIMSTATION", "TIME", "PRESSURE"],
+                ucur_vals,
+                {"long_name": "Zonal velocity", "units": "m s-1"},
+            ),
+            "LATITUDE_VARYING": (
+                ["DIMSTATION", "TIME"],
+                np.vstack([np.full(10, 16.33), np.full(10, 16.34)]),
+                {"long_name": "Latitude", "units": "degree_north"},
+            ),
+        },
+        coords={
+            "TIME": times,
+            "PRESSURE": (
+                ["PRESSURE"],
+                pressures,
+                {"long_name": "Pressure", "units": "dbar"},
+            ),
+            "LATITUDE": (
+                ["DIMSTATION"],
+                [16.33, 16.34],
+                {"long_name": "Latitude", "units": "degree_north"},
+            ),
+            "LONGITUDE": (
+                ["DIMSTATION"],
+                [-60.61, -60.51],
+                {"long_name": "Longitude", "units": "degree_east"},
+            ),
+        },
+    )
+
+
+def _make_arcticgateway_dataset() -> xr.Dataset:
+    """Build a synthetic Arctic Gateway 3D section dataset with coastal NaNs."""
+    rng = np.random.default_rng(78)
+    times = pd.date_range("2015-01-15", periods=6, freq="MS")
+    depths = np.array([0.0, 100.0, 250.0, 500.0, 1000.0])
+    lons = np.linspace(-20.0, 12.0, 16)
+    vcur_vals = rng.normal(loc=0.05, scale=0.1, size=(6, 5, 16))
+    # Simulate shallow shelves where outer columns are masked at depth
+    vcur_vals[:, 2:, 0] = np.nan
+    vcur_vals[:, 2:, -1] = np.nan
+    return xr.Dataset(
+        {
+            "VCUR": (
+                ["TIME", "DEPTH", "LONGITUDE"],
+                vcur_vals,
+                {"long_name": "V Velocity", "units": "m s-1"},
+            ),
+            "CT": (
+                ["TIME", "DEPTH", "LONGITUDE"],
+                rng.normal(loc=2.0, scale=1.5, size=(6, 5, 16)),
+                {"long_name": "Cons. Temperature", "units": "degree_C"},
+            ),
+        },
+        coords={
+            "TIME": times,
+            "DEPTH": (["DEPTH"], depths, {"long_name": "Depth", "units": "m"}),
+            "LONGITUDE": (
+                ["LONGITUDE"],
+                lons,
+                {"long_name": "Longitude", "units": "degree_east"},
+            ),
+        },
+    )
+
+
+def test_reduce_variable_for_plotting_calafat2025_ensemble_mean() -> None:
+    """Auto reduction averages CALAFAT2025 MHT over N_ENSEMBLE without mutating attrs."""
+    ds = _make_calafat2025_dataset()
+    orig_attrs = dict(ds["MHT"].attrs)
+    expected = np.mean(ds["MHT"].values, axis=2)
+
+    reduced, label = plotters.reduce_variable_for_plotting(ds["MHT"])
+
+    assert reduced.dims == ("lat", "TIME")
+    assert reduced.shape == (12, 8)
+    assert np.allclose(reduced.values, expected)
+    assert label == "mean over N_ENSEMBLE"
+    assert reduced.attrs["units"] == "PW"
+    assert reduced.attrs["long_name"] == "MHT"
+    assert reduced.attrs["amocatlas_reduction"] == "mean over N_ENSEMBLE"
+    assert ds["MHT"].attrs == orig_attrs
+
+
+def test_reduce_variable_for_plotting_move_station_first_index() -> None:
+    """Auto reduction selects the first mooring station index for MOVE 3D VCUR."""
+    ds = _make_move_currents_dataset()
+
+    reduced0, label0 = plotters.reduce_variable_for_plotting(ds["VCUR"])
+    assert reduced0.dims == ("TIME", "PRESSURE")
+    assert reduced0.shape == (10, 6)
+    assert np.array_equal(reduced0.values, ds["VCUR"].values[0])
+    assert "DIMSTATION[0]" in label0
+    assert "16.33°N" in label0
+
+    reduced1, label1 = plotters.reduce_variable_for_plotting(ds["VCUR"], index=1)
+    assert np.array_equal(reduced1.values, ds["VCUR"].values[1])
+    assert "DIMSTATION[1]" in label1
+    assert "16.34°N" in label1
+
+    reduced_neg, label_neg = plotters.reduce_variable_for_plotting(ds["VCUR"], index=-1)
+    assert np.array_equal(reduced_neg.values, ds["VCUR"].values[1])
+    assert "DIMSTATION[1]" in label_neg
+
+
+def test_reduce_variable_for_plotting_move_vcur_time_latitude() -> None:
+    """VCUR(TIME, LATITUDE) reduces via first latitude index with squeeze."""
+    times = pd.date_range("2020-01-01", periods=12, freq="D")
+    vals = np.arange(24, dtype=float).reshape(12, 2)
+    da = xr.DataArray(
+        vals,
+        dims=("TIME", "LATITUDE"),
+        coords={
+            "TIME": times,
+            "LATITUDE": (
+                ["LATITUDE"],
+                [16.33, 16.34],
+                {"long_name": "Latitude", "units": "degree_north"},
+            ),
+        },
+        name="VCUR",
+        attrs={"long_name": "Meridional velocity", "units": "m s-1"},
+    )
+
+    reduced, label = plotters.reduce_variable_for_plotting(da, target_ndim=1)
+    assert reduced.dims == ("TIME",)
+    assert np.array_equal(reduced.values, vals[:, 0])
+    assert label == "LATITUDE[0] = 16.33°N"
+
+    # Singleton latitude dimension squeezed cleanly
+    da_single = da.isel(LATITUDE=[0]).transpose("LATITUDE", "TIME")
+    squeezed, sq_label = plotters.reduce_variable_for_plotting(
+        da_single, target_ndim=1, reduction="squeeze"
+    )
+    assert squeezed.dims == ("TIME",)
+    assert np.array_equal(squeezed.values, vals[:, 0])
+    assert sq_label == "LATITUDE = 16.33°N"
+
+
+def test_reduce_variable_for_plotting_arcticgateway_section_mean_with_nans() -> None:
+    """Auto reduction computes NaN-aware section mean across Arctic Gateway longitude."""
+    ds = _make_arcticgateway_dataset()
+    expected = np.nanmean(ds["VCUR"].values, axis=2)
+
+    reduced, label = plotters.reduce_variable_for_plotting(ds["VCUR"])
+
+    assert reduced.dims == ("TIME", "DEPTH")
+    assert reduced.shape == (6, 5)
+    assert np.allclose(reduced.values, expected)
+    assert np.all(np.isfinite(reduced.values))
+    assert label == "mean over LONGITUDE"
+
+
+def test_reduce_variable_for_plotting_4d_and_explicit_dim() -> None:
+    """4D arrays reduce cleanly down to 2D and explicit reduce_dim is honored."""
+    times = pd.date_range("2020-01-01", periods=4, freq="MS")
+    arr = np.arange(4 * 3 * 5 * 4, dtype=float).reshape(4, 3, 5, 4)
+    da = xr.DataArray(
+        arr,
+        dims=("TIME", "LATITUDE", "LONGITUDE", "DEPTH"),
+        coords={
+            "TIME": times,
+            "LATITUDE": [40.0, 41.0, 42.0],
+            "LONGITUDE": np.linspace(-60.0, -20.0, 5),
+            "DEPTH": [10.0, 100.0, 500.0, 1000.0],
+        },
+        name="MHT",
+        attrs={"units": "PW"},
+    )
+
+    reduced, label = plotters.reduce_variable_for_plotting(da, target_ndim=2)
+    assert reduced.dims == ("TIME", "DEPTH")
+    assert np.allclose(reduced.values, arr.mean(axis=(1, 2)))
+    assert "mean over LONGITUDE" in label
+    assert "mean over LATITUDE" in label
+
+    # Explicit reduce_dim + first index on 3D slice
+    da3 = da.isel(LATITUDE=0)
+    sel, sel_label = plotters.reduce_variable_for_plotting(
+        da3, reduction="first", reduce_dim="DEPTH", index=2
+    )
+    assert sel.dims == ("TIME", "LONGITUDE")
+    assert np.array_equal(sel.values, arr[:, 0, :, 2])
+    assert "DEPTH[2]" in sel_label
+
+
+def test_reduce_variable_for_plotting_error_handling() -> None:
+    """Invalid dimensions, strategies, indices, or missing time raise ValueError."""
+    times = pd.date_range("2020-01-01", periods=5, freq="D")
+    da = xr.DataArray(
+        np.ones((5, 3, 2)),
+        dims=("TIME", "DEPTH", "SITE"),
+        coords={"TIME": times, "DEPTH": [10, 20, 30], "SITE": [0, 1]},
+    )
+
+    with pytest.raises(ValueError, match="target_ndim must be 1 or 2"):
+        plotters.reduce_variable_for_plotting(da, target_ndim=3)
+
+    with pytest.raises(ValueError, match="reduction must be one of"):
+        plotters.reduce_variable_for_plotting(da, reduction="median")  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError, match="not found in variable dimensions"):
+        plotters.reduce_variable_for_plotting(da, reduce_dim="MISSING")
+
+    with pytest.raises(ValueError, match="Cannot reduce along time dimension"):
+        plotters.reduce_variable_for_plotting(da, reduce_dim="TIME")
+
+    with pytest.raises(ValueError, match="out of bounds"):
+        plotters.reduce_variable_for_plotting(da, reduction="first", index=5)
+
+    with pytest.raises(ValueError, match="reduction='squeeze'"):
+        plotters.reduce_variable_for_plotting(da, reduction="squeeze")
+
+    no_time = xr.DataArray(np.ones((3, 2)), dims=("DEPTH", "SITE"))
+    with pytest.raises(ValueError, match="No TIME coordinate found"):
+        plotters.reduce_variable_for_plotting(no_time)
+
+    scalar = xr.DataArray(5.0)
+    with pytest.raises(ValueError, match="scalar"):
+        plotters.reduce_variable_for_plotting(scalar)
+
+
+def test_plot_amoc_3d_data_calafat2025_move_and_arcticgateway() -> None:
+    """plot_amoc_3d_data labels reductions, coordinates, units, and depth orientation."""
+    # 1. CALAFAT2025: MHT(lat, TIME, N_ENSEMBLE) -> 2D (TIME, LATITUDE)
+    ds_cal = _make_calafat2025_dataset()
+    fig, ax = plotters.plot_amoc_3d_data(ds_cal, varname="MHT", title="CALAFAT2025 MHT")
+    try:
+        assert ax.get_title() == "CALAFAT2025 MHT (mean over N_ENSEMBLE)"
+        assert "Latitude" in ax.get_ylabel()
+        assert "°N" in ax.get_ylabel()
+        ymin, ymax = ax.get_ylim()
+        assert ymin <= -35.0 and ymax >= 65.0
+        assert not ax.yaxis_inverted()
+        assert len(fig.axes) == 2  # main axis + colorbar
+        assert "PW" in fig.axes[1].get_ylabel()
+    finally:
+        plt.close(fig)
+
+    # 2. MOVE: VCUR(DIMSTATION, TIME, PRESSURE) -> 2D (TIME, PRESSURE) at station 0
+    ds_move = _make_move_currents_dataset()
+    fig, ax = plotters.plot_amoc_3d_data(ds_move, varname="VCUR", title="MOVE VCUR")
+    try:
+        assert "DIMSTATION[0]" in ax.get_title()
+        assert "16.33°N" in ax.get_title()
+        assert "Pressure" in ax.get_ylabel()
+        assert "dbar" in ax.get_ylabel()
+        assert "m/s" in fig.axes[1].get_ylabel()
+    finally:
+        plt.close(fig)
+
+    # 3. Arctic Gateway: VCUR(TIME, DEPTH, LONGITUDE) -> 2D (TIME, DEPTH), inverted
+    ds_arc = _make_arcticgateway_dataset()
+    fig, ax = plotters.plot_amoc_3d_data(ds_arc, varname="VCUR", title="FRAM VCUR")
+    try:
+        assert ax.get_title() == "FRAM VCUR (mean over LONGITUDE)"
+        assert "Depth" in ax.get_ylabel()
+        assert "(m)" in ax.get_ylabel()
+        assert ax.yaxis_inverted()
+    finally:
+        plt.close(fig)
+
+
+def test_plot_amoc_3d_data_first_index_1d_and_axes_reuse() -> None:
+    """2D VCUR(TIME, LATITUDE) plots exact first-index series and supports fig/ax reuse."""
+    times = pd.date_range("2020-01-01", periods=10, freq="D")
+    vals = np.column_stack([np.linspace(1.0, 10.0, 10), np.linspace(20.0, 30.0, 10)])
+    ds = xr.Dataset(
+        {
+            "VCUR": (
+                ["TIME", "LATITUDE"],
+                vals,
+                {"long_name": "Meridional velocity", "units": "m s-1"},
+            )
+        },
+        coords={
+            "TIME": times,
+            "LATITUDE": (
+                ["LATITUDE"],
+                [16.33, 16.34],
+                {"long_name": "Latitude", "units": "degree_north"},
+            ),
+        },
+    )
+
+    ext_fig, ext_ax = plt.subplots(figsize=(6, 3))
+    try:
+        ret_fig, ret_ax = plotters.plot_amoc_3d_data(
+            ds, varname="VCUR", reduction="first", fig=ext_fig, ax=ext_ax
+        )
+        assert ret_fig is ext_fig
+        assert ret_ax is ext_ax
+        assert ret_ax.get_title() == "VCUR (LATITUDE[0] = 16.33°N)"
+        # First line plotted is the raw time series; verify exact values
+        plotted_y = ret_ax.lines[0].get_ydata()
+        assert np.allclose(plotted_y, vals[:, 0])
+    finally:
+        plt.close(ext_fig)
+
+
+def test_plot_amoc_3d_data_constant_slice_and_validation() -> None:
+    """Constant 3D data renders cleanly and invalid Dataset inputs raise ValueError."""
+    times = pd.date_range("2020-01-01", periods=5, freq="D")
+    ds = xr.Dataset(
+        {"CONST": (["TIME", "DEPTH", "N_ENSEMBLE"], np.full((5, 4, 3), 2.5))},
+        coords={
+            "TIME": times,
+            "DEPTH": [10.0, 50.0, 100.0, 200.0],
+            "N_ENSEMBLE": [0, 1, 2],
+        },
+    )
+
+    fig, ax = plotters.plot_amoc_3d_data(ds, varname="CONST")
+    try:
+        assert ax.get_title() == "CONST (mean over N_ENSEMBLE)"
+    finally:
+        plt.close(fig)
+
+    with pytest.raises(ValueError, match="varname must be specified"):
+        plotters.plot_amoc_3d_data(ds)
+
+    with pytest.raises(ValueError, match="not found in dataset"):
+        plotters.plot_amoc_3d_data(ds, varname="NOPE")
+
+
+def test_plot_amoc_timeseries_squeezes_singleton_and_rejects_2d() -> None:
+    """plot_amoc_timeseries squeezes size-1 extra dims and rejects true 2D arrays."""
+    times = pd.date_range("2020-01-01", periods=8, freq="D")
+    vals = np.linspace(10.0, 17.0, 8)
+    ds_single = xr.Dataset(
+        {"MOC": (["LATITUDE", "TIME"], vals.reshape(1, 8))},
+        coords={"TIME": times, "LATITUDE": [26.5]},
+    )
+    fig, ax = plotters.plot_amoc_timeseries(
+        ds_single, varnames=["MOC"], resample_monthly=False, plot_raw=True
+    )
+    try:
+        assert np.allclose(ax.lines[0].get_ydata(), vals)
+    finally:
+        plt.close(fig)
+
+    ds_2d = xr.Dataset(
+        {"MOC": (["TIME", "DEPTH"], np.ones((8, 3)))},
+        coords={"TIME": times, "DEPTH": [10.0, 20.0, 30.0]},
+    )
+    with pytest.raises(ValueError, match="must be 1D along the time dimension"):
+        plotters.plot_amoc_timeseries(
+            ds_2d, varnames=["MOC"], resample_monthly=False, plot_raw=True
+        )

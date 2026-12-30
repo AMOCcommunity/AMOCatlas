@@ -3,6 +3,7 @@
 import contextlib
 import textwrap
 from pathlib import Path
+from typing import Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,6 +11,83 @@ import pandas as pd
 import xarray as xr
 from pandas import DataFrame
 from pandas.io.formats.style import Styler
+
+# Dimension and coordinate classification constants for multi-dimensional plotting
+_VERTICAL_COORD_PRIORITY = (
+    "DEPTH",
+    "PRESSURE",
+    "SIGMA0",
+    "SIGMA2",
+    "GAMMA",
+    "LATITUDE",
+    "LONGITUDE",
+)
+_ENSEMBLE_DIM_NAMES = frozenset(
+    {
+        "n_ensemble",
+        "ensemble",
+        "posterior_samples",
+        "member",
+        "members",
+        "realization",
+        "realizations",
+        "sample",
+        "samples",
+    }
+)
+_ENSEMBLE_DIM_TOKENS = ("ensemble", "posterior", "member", "realization", "sample")
+_VERTICAL_DIM_NAMES = frozenset(
+    {
+        "depth",
+        "pressure",
+        "pres",
+        "z",
+        "level",
+        "levels",
+        "sigma",
+        "sigma0",
+        "sigma2",
+        "gamma",
+        "density",
+    }
+)
+_SITE_DIM_NAMES = frozenset(
+    {
+        "dimstation",
+        "station",
+        "stations",
+        "site",
+        "sites",
+        "mooring",
+        "moorings",
+        "profile",
+        "profiles",
+        "section",
+        "sections",
+        "gateway",
+        "gateways",
+        "passage",
+        "passages",
+        "number_regions",
+        "region",
+        "regions",
+    }
+)
+_SITE_DIM_TOKENS = ("station", "site", "mooring", "gateway", "passage", "region")
+_HORIZONTAL_DIM_NAMES = frozenset(
+    {
+        "lat",
+        "latitude",
+        "lon",
+        "longitude",
+        "x",
+        "y",
+        "distance",
+        "dist",
+        "along_track",
+    }
+)
+_VALID_REDUCTIONS = ("auto", "mean", "first", "squeeze")
 
 
 def _vlabel(label: str, width: int = 24) -> str:
@@ -513,6 +591,8 @@ def plot_amoc_timeseries(
     lat_idx: int | None = None,
     region_idx: int | None = None,
     posterior_stat: str = "mean",  # "mean" or "median"
+    fig: plt.Figure | None = None,
+    ax: plt.Axes | None = None,
 ) -> tuple[plt.Figure, plt.Axes]:
     """Plot original and optionally monthly-averaged AMOC time series for one or more datasets.
 
@@ -549,6 +629,10 @@ def plot_amoc_timeseries(
     posterior_stat : str, default "mean"
         Statistic to use when collapsing posterior samples dimension.
         Options are "mean" or "median".
+    fig : matplotlib.figure.Figure, optional
+        Existing figure to plot into. Created if not provided.
+    ax : matplotlib.axes.Axes, optional
+        Existing axes to plot into. Created if not provided.
 
     """
     if not isinstance(data, list):
@@ -561,7 +645,14 @@ def plot_amoc_timeseries(
     if colors is None:
         colors = ["red", "darkblue", "green", "purple", "orange"]
 
-    fig, ax = plt.subplots(figsize=figsize)
+    created_fig = fig is None and ax is None
+    if ax is None:
+        if fig is None:
+            fig, ax = plt.subplots(figsize=figsize)
+        else:
+            ax = fig.gca() if fig.axes else fig.add_subplot(111)
+    elif fig is None:
+        fig = ax.get_figure()
 
     for ii, item in enumerate(data):
         label = labels[ii]
@@ -602,6 +693,21 @@ def plot_amoc_timeseries(
                 break
         else:
             raise ValueError("No time coordinate found in dataset.")
+
+        # Squeeze any size-1 non-time dimensions so 2D (1, N) / (N, 1) arrays plot cleanly
+        if da.ndim > 1:
+            singleton_dims = [
+                dim for dim in da.dims if dim != time_key and da.sizes[dim] == 1
+            ]
+            if singleton_dims:
+                da = da.squeeze(dim=singleton_dims, drop=False)
+            if da.ndim != 1:
+                raise ValueError(
+                    "Time series data must be 1D along the time dimension "
+                    f"(or have only size-1 extra dimensions). Found dimensions: {da.dims} "
+                    f"with shape {da.shape}. Use plot_amoc_2d_data or plot_amoc_3d_data "
+                    "for multi-dimensional variables."
+                )
 
         # Raw plot
         if plot_raw:
@@ -663,7 +769,8 @@ def plot_amoc_timeseries(
     if ylim:
         ax.set_ylim(ylim)
 
-    plt.tight_layout()
+    if created_fig:
+        plt.tight_layout()
     return fig, ax
 
 
@@ -1371,6 +1478,484 @@ def plot_all_moc_overlaid_pygmt(
     return fig
 
 
+def _find_time_dim_and_coord(
+    da: xr.DataArray,
+    time_coord: str | None = None,
+) -> tuple[str, str]:
+    """Identify the time dimension and coordinate name in a DataArray.
+
+    Parameters
+    ----------
+    da : xr.DataArray
+        Input DataArray to inspect.
+    time_coord : str, optional
+        Explicit time dimension or coordinate name. If None, inferred automatically.
+
+    Returns
+    -------
+    tuple[str, str]
+        Pair of ``(time_dim, time_coord_name)``.
+
+    Raises
+    ------
+    ValueError
+        If no matching time dimension or coordinate can be found.
+
+    """
+    if time_coord is not None:
+        if time_coord in da.dims:
+            return time_coord, time_coord
+        if time_coord in da.coords and len(da.coords[time_coord].dims) == 1:
+            dim = da.coords[time_coord].dims[0]
+            if dim in da.dims:
+                return dim, time_coord
+        raise ValueError(
+            f"Time coordinate '{time_coord}' not found in variable dimensions {da.dims}"
+        )
+
+    for dim in da.dims:
+        if str(dim).lower() in ("time", "times", "date"):
+            return str(dim), str(dim)
+
+    for coord_name in da.coords:
+        if str(coord_name).lower() in ("time", "times", "date"):
+            coord = da.coords[coord_name]
+            if len(coord.dims) == 1 and coord.dims[0] in da.dims:
+                return str(coord.dims[0]), str(coord_name)
+
+    raise ValueError("No TIME coordinate found in data")
+
+
+def _find_dim_coord(da: xr.DataArray, dim: str) -> str | None:
+    """Find the most informative 1D coordinate associated with a dimension.
+
+    Parameters
+    ----------
+    da : xr.DataArray
+        Input DataArray.
+    dim : str
+        Dimension name to look up.
+
+    Returns
+    -------
+    str or None
+        Coordinate name associated with ``dim``, or None if none exists.
+
+    """
+    coord_lookup = {str(name).lower(): str(name) for name in da.coords}
+    for preferred in _VERTICAL_COORD_PRIORITY:
+        coord_name = coord_lookup.get(preferred.lower())
+        if coord_name is not None:
+            coord = da.coords[coord_name]
+            if len(coord.dims) == 1 and coord.dims[0] == dim:
+                return coord_name
+
+    if (
+        dim in da.coords
+        and len(da.coords[dim].dims) == 1
+        and da.coords[dim].dims[0] == dim
+    ):
+        return dim
+
+    for coord_name in da.coords:
+        coord = da.coords[coord_name]
+        if (
+            len(coord.dims) == 1
+            and coord.dims[0] == dim
+            and np.issubdtype(coord.dtype, np.number)
+        ):
+            return str(coord_name)
+
+    return None
+
+
+def _classify_dimension(dim: str, da: xr.DataArray) -> str:
+    """Classify a non-time dimension as ensemble, vertical, site, horizontal, or other.
+
+    Parameters
+    ----------
+    dim : str
+        Dimension name.
+    da : xr.DataArray
+        DataArray containing ``dim``.
+
+    Returns
+    -------
+    str
+        One of ``"ensemble"``, ``"vertical"``, ``"site"``, ``"horizontal"``, or ``"other"``.
+
+    """
+    dim_lower = dim.lower()
+    coord_name = _find_dim_coord(da, dim)
+    coord_lower = coord_name.lower() if coord_name else ""
+    std_name = (
+        str(da.coords[coord_name].attrs.get("standard_name", "")).lower()
+        if coord_name and coord_name in da.coords
+        else ""
+    )
+
+    if (
+        dim_lower in _ENSEMBLE_DIM_NAMES
+        or coord_lower in _ENSEMBLE_DIM_NAMES
+        or any(token in dim_lower for token in _ENSEMBLE_DIM_TOKENS)
+        or std_name == "realization"
+    ):
+        return "ensemble"
+
+    if (
+        dim_lower in _VERTICAL_DIM_NAMES
+        or coord_lower in _VERTICAL_DIM_NAMES
+        or any(token in std_name for token in ("depth", "pressure", "density", "sigma"))
+    ):
+        return "vertical"
+
+    if dim_lower in _SITE_DIM_NAMES or any(
+        token in dim_lower for token in _SITE_DIM_TOKENS
+    ):
+        return "site"
+
+    if (
+        dim_lower in _HORIZONTAL_DIM_NAMES
+        or coord_lower in _HORIZONTAL_DIM_NAMES
+        or std_name in ("latitude", "longitude")
+    ):
+        return "horizontal"
+
+    return "other"
+
+
+def _format_coord_value(coord: xr.DataArray, index: int) -> str | None:
+    """Format a single 1D coordinate entry with abbreviated units when available.
+
+    Parameters
+    ----------
+    coord : xr.DataArray
+        1D coordinate DataArray.
+    index : int
+        Index into ``coord``.
+
+    Returns
+    -------
+    str or None
+        Formatted value string, or None if unavailable or non-finite.
+
+    """
+    try:
+        val = coord.values[index]
+    except (IndexError, TypeError):
+        return None
+
+    units = str(coord.attrs.get("units", "")).strip()
+    formatted_units = _format_units_for_plots(units) if units else ""
+
+    if isinstance(val, (int, np.integer)):
+        if formatted_units and formatted_units != "1":
+            return (
+                f"{int(val)}{formatted_units}"
+                if formatted_units.startswith("°")
+                else f"{int(val)} {formatted_units}"
+            )
+        return str(int(val))
+
+    if isinstance(val, (float, np.floating)):
+        if not np.isfinite(val):
+            return None
+        val_str = f"{float(val):.2f}"
+        if formatted_units and formatted_units != "1":
+            return (
+                f"{val_str}{formatted_units}"
+                if formatted_units.startswith("°")
+                else f"{val_str} {formatted_units}"
+            )
+        return val_str
+
+    text = str(val).strip()
+    return text or None
+
+
+def _format_index_label(
+    da: xr.DataArray,
+    dim: str,
+    index: int,
+    *,
+    squeezed: bool = False,
+) -> str:
+    """Build a concise human-readable label for a selected or squeezed dimension.
+
+    Parameters
+    ----------
+    da : xr.DataArray
+        DataArray prior to removing ``dim``.
+    dim : str
+        Dimension being selected or squeezed.
+    index : int
+        Selected index along ``dim``.
+    squeezed : bool, optional
+        Whether ``dim`` had size 1 and was squeezed rather than explicitly indexed.
+
+    Returns
+    -------
+    str
+        Human-readable reduction label suitable for a plot title.
+
+    """
+    size = da.sizes[dim]
+    resolved_idx = index if index >= 0 else size + index
+    coord_name = _find_dim_coord(da, dim)
+    val_str = (
+        _format_coord_value(da.coords[coord_name], resolved_idx)
+        if coord_name is not None
+        else None
+    )
+
+    if squeezed:
+        if coord_name is not None and val_str is not None:
+            return f"{coord_name} = {val_str}"
+        return f"squeezed {dim}"
+
+    if coord_name is not None and val_str is not None:
+        if coord_name.lower() == dim.lower():
+            return f"{coord_name}[{resolved_idx}] = {val_str}"
+        return f"{dim}[{resolved_idx}], {val_str}"
+
+    return f"{dim}[{resolved_idx}]"
+
+
+def _select_auto_reduction_step(
+    da: xr.DataArray,
+    time_dim: str,
+) -> tuple[str, Literal["mean", "first"]]:
+    """Choose the next dimension and reduction method for automatic reduction.
+
+    Parameters
+    ----------
+    da : xr.DataArray
+        DataArray with at least one non-time dimension of size > 1.
+    time_dim : str
+        Name of the time dimension to preserve.
+
+    Returns
+    -------
+    tuple[str, Literal["mean", "first"]]
+        The chosen ``(dimension_name, method)`` pair.
+
+    """
+    non_time_dims = [str(d) for d in da.dims if d != time_dim]
+    dim_types = {d: _classify_dimension(d, da) for d in non_time_dims}
+    var_lower = str(da.name or "").lower()
+
+    # 1. Ensemble / posterior sample dimensions are always averaged first (e.g. CALAFAT2025).
+    for dim in non_time_dims:
+        if dim_types[dim] == "ensemble":
+            return dim, "mean"
+
+    # 2. Discrete mooring/station/site dimensions select the first index (e.g. MOVE).
+    for dim in non_time_dims:
+        if dim_types[dim] == "site":
+            return dim, "first"
+
+    has_vertical = any(dim_types[d] == "vertical" for d in non_time_dims)
+
+    # 3. When a vertical coordinate is present, reduce non-vertical spatial dims.
+    if has_vertical:
+        non_vertical = [d for d in non_time_dims if dim_types[d] != "vertical"]
+        if non_vertical:
+            # Prefer reducing longitude/transect before latitude when both exist.
+            for dim in reversed(non_vertical):
+                if dim.lower() in ("lon", "longitude"):
+                    return dim, "mean"
+            dim = non_vertical[-1]
+            # Small discrete latitude arrays on velocity/T/S profiles (e.g. 2-site moorings)
+            # use first-index selection; multi-point gateway sections use section mean.
+            if (
+                dim.lower() in ("lat", "latitude")
+                and da.sizes[dim] <= 4
+                and any(
+                    tok in var_lower
+                    for tok in ("vcur", "ucur", "vel", "temp", "psal", "sal")
+                )
+            ):
+                return dim, "first"
+            return dim, "mean"
+
+    # 4. Multiple non-vertical dimensions (e.g. TIME x LATITUDE x LONGITUDE):
+    # reduce longitude first to keep latitude on the y-axis.
+    if len(non_time_dims) > 1:
+        for dim in reversed(non_time_dims):
+            if dim.lower() in ("lon", "longitude"):
+                return dim, "mean"
+        return non_time_dims[-1], "mean"
+
+    # 5. Single remaining non-time dimension (reducing 2D -> 1D).
+    dim = non_time_dims[0]
+    if dim.lower() in ("lat", "latitude") and any(
+        tok in var_lower for tok in ("vcur", "ucur", "vel")
+    ):
+        return dim, "first"
+    return dim, "mean"
+
+
+def reduce_variable_for_plotting(
+    da: xr.DataArray,
+    time_coord: str | None = None,
+    target_ndim: int = 2,
+    reduction: Literal["auto", "mean", "first", "squeeze"] = "auto",
+    reduce_dim: str | None = None,
+    index: int = 0,
+) -> tuple[xr.DataArray, str]:
+    """Reduce a multi-dimensional DataArray along non-time dimensions for plotting.
+
+    Preserves the time axis and reduces extra non-time dimensions via squeezing,
+    averaging, or index selection so the resulting DataArray can be passed to
+    :func:`plot_amoc_2d_data` (2D) or :func:`plot_amoc_timeseries` (1D).
+    Original attributes are preserved, and any applied reduction is recorded in
+    the returned DataArray's ``amocatlas_reduction`` attribute without mutating
+    the input.
+
+    Parameters
+    ----------
+    da : xr.DataArray
+        Multi-dimensional DataArray containing a time dimension.
+    time_coord : str, optional
+        Name of the time dimension or coordinate. Inferred automatically if None.
+    target_ndim : int, default 2
+        Maximum desired number of dimensions after reduction (1 or 2).
+    reduction : {"auto", "mean", "first", "squeeze"}, default "auto"
+        Strategy for collapsing extra non-time dimensions:
+
+        - ``"auto"``: squeezes size-1 dimensions; averages ensemble/posterior
+          dimensions and multi-point spatial sections; selects ``index`` along
+          discrete station/site dimensions (or latitude for velocity arrays).
+        - ``"mean"``: computes the arithmetic mean (ignoring NaNs) across each
+          reduced dimension.
+        - ``"first"``: selects ``index`` (default 0) along each reduced
+          dimension and squeezes it out.
+        - ``"squeeze"``: removes only size-1 non-time dimensions and raises
+          ``ValueError`` if non-singleton extra dimensions remain.
+    reduce_dim : str, optional
+        Specific non-time dimension to reduce first. If None, chosen
+        automatically based on dimension metadata.
+    index : int, default 0
+        Index selected along a dimension when using ``"first"`` reduction (or
+        automatic site/station selection).
+
+    Returns
+    -------
+    tuple[xr.DataArray, str]
+        ``(reduced_da, reduction_label)`` where ``reduction_label`` describes
+        every reduction applied (empty string if no reduction was needed).
+
+    Raises
+    ------
+    ValueError
+        If ``target_ndim`` is not 1 or 2, ``reduction`` is invalid, no time
+        coordinate is found, ``reduce_dim`` is invalid or equals the time
+        dimension, ``index`` is out of bounds, or ``reduction="squeeze"``
+        cannot reduce the array to ``target_ndim``.
+
+    Notes
+    -----
+    Original author: Junhao Chen (@yisuanwang).
+
+    """
+    if target_ndim not in (1, 2):
+        raise ValueError(f"target_ndim must be 1 or 2, got {target_ndim}")
+    if reduction not in _VALID_REDUCTIONS:
+        raise ValueError(
+            f"reduction must be one of {_VALID_REDUCTIONS}, got {reduction!r}"
+        )
+    if da.ndim == 0:
+        raise ValueError(
+            "Cannot plot scalar (0D) data; at least a TIME dimension is required"
+        )
+
+    time_dim, _ = _find_time_dim_and_coord(da, time_coord=time_coord)
+
+    if reduce_dim is not None:
+        if reduce_dim not in da.dims:
+            raise ValueError(
+                f"Dimension '{reduce_dim}' not found in variable dimensions {da.dims}"
+            )
+        if reduce_dim == time_dim:
+            raise ValueError(f"Cannot reduce along time dimension '{time_dim}'")
+
+    reduced = da.copy(deep=False)
+    reduction_notes: list[str] = []
+
+    def _apply_step(
+        arr: xr.DataArray,
+        dim: str,
+        method: Literal["mean", "first"],
+    ) -> tuple[xr.DataArray, str]:
+        if method == "mean":
+            return (
+                arr.mean(dim=dim, skipna=True, keep_attrs=True),
+                f"mean over {dim}",
+            )
+        dim_size = arr.sizes[dim]
+        if index < -dim_size or index >= dim_size:
+            raise ValueError(
+                f"Index {index} is out of bounds for dimension '{dim}' of size {dim_size}"
+            )
+        label = _format_index_label(arr, dim, index, squeezed=False)
+        selected = arr.isel({dim: index})
+        selected.attrs = dict(arr.attrs)
+        return selected, label
+
+    # Step 1: Squeeze singleton non-time dimensions when needed or requested.
+    singleton_dims = [
+        str(d) for d in reduced.dims if d != time_dim and reduced.sizes[d] == 1
+    ]
+    if singleton_dims and (reduced.ndim > target_ndim or reduction == "squeeze"):
+        for dim in singleton_dims:
+            if reduced.ndim <= target_ndim and reduction != "squeeze":
+                break
+            reduction_notes.append(_format_index_label(reduced, dim, 0, squeezed=True))
+            attrs_backup = dict(reduced.attrs)
+            reduced = reduced.squeeze(dim=dim, drop=False)
+            reduced.attrs = attrs_backup
+
+    if reduction == "squeeze":
+        if reduced.ndim > target_ndim:
+            remaining = [str(d) for d in reduced.dims if d != time_dim]
+            raise ValueError(
+                f"Cannot reduce dimensions {da.dims} (shape {da.shape}) to "
+                f"{target_ndim}D using reduction='squeeze'; non-singleton "
+                f"dimensions remain: {remaining}"
+            )
+        reduction_label = ", ".join(reduction_notes)
+        if reduction_label:
+            reduced = reduced.assign_attrs(
+                {**reduced.attrs, "amocatlas_reduction": reduction_label}
+            )
+        return reduced, reduction_label
+
+    # Step 2: Reduce explicit reduce_dim first when supplied and still present.
+    if reduce_dim is not None and reduce_dim in reduced.dims:
+        if reduction == "auto":
+            dim_type = _classify_dimension(reduce_dim, reduced)
+            method: Literal["mean", "first"] = "first" if dim_type == "site" else "mean"
+        else:
+            method = reduction
+        reduced, note = _apply_step(reduced, reduce_dim, method)
+        reduction_notes.append(note)
+
+    # Step 3: Reduce any remaining extra non-time dimensions down to target_ndim.
+    while reduced.ndim > target_ndim:
+        dim, auto_method = _select_auto_reduction_step(reduced, time_dim)
+        method = auto_method if reduction == "auto" else reduction
+        reduced, note = _apply_step(reduced, dim, method)
+        reduction_notes.append(note)
+
+    reduction_label = ", ".join(reduction_notes)
+    if reduction_label:
+        reduced = reduced.assign_attrs(
+            {**reduced.attrs, "amocatlas_reduction": reduction_label}
+        )
+
+    return reduced, reduction_label
+
+
 def plot_amoc_2d_data(
     data: xr.Dataset | xr.DataArray,
     varname: str | None = None,
@@ -1382,6 +1967,8 @@ def plot_amoc_2d_data(
     colormap: str = "RdBu_r",
     vmin: float | None = None,
     vmax: float | None = None,
+    fig: plt.Figure | None = None,
+    ax: plt.Axes | None = None,
 ) -> tuple[plt.Figure, plt.Axes]:
     """Plot 2D AMOC data with time on x-axis and depth/other coordinate on y-axis.
 
@@ -1411,6 +1998,10 @@ def plot_amoc_2d_data(
         Minimum value for color scale. If None, inferred from data.
     vmax : float, optional
         Maximum value for color scale. If None, inferred from data.
+    fig : matplotlib.figure.Figure, optional
+        Existing figure to plot into. Created if not provided.
+    ax : matplotlib.axes.Axes, optional
+        Existing axes to plot into. Created if not provided.
 
     Returns
     -------
@@ -1433,19 +2024,11 @@ def plot_amoc_2d_data(
     else:
         da = data
 
-    # Find time coordinate
-    time_coord = None
-    for coord in da.coords:
-        if coord.lower() in ["time", "times"]:
-            time_coord = coord
-            break
+    # Find time dimension and coordinate
+    time_dim, time_coord = _find_time_dim_and_coord(da)
 
-    if time_coord is None:
-        raise ValueError("No TIME coordinate found in data")
-
-    # Find the other dimension (should be depth, level, etc.)
-    dims = list(da.dims)
-    dims.remove(time_coord)
+    # Find the other dimension (should be depth, level, latitude, etc.)
+    dims = [str(d) for d in da.dims if d != time_dim]
     if len(dims) != 1:
         raise ValueError(
             f"Data must be 2D with TIME and one other dimension. Found dimensions: {da.dims}"
@@ -1453,36 +2036,34 @@ def plot_amoc_2d_data(
 
     vertical_dim = dims[0]
 
-    # Prioritize vertical coordinates in order: DEPTH, PRESSURE, SIGMA0, SIGMA2
-    # Look for coordinates that match the vertical dimension
-    vertical_coord = None
-    coord_priority = ["DEPTH", "PRESSURE", "SIGMA0", "SIGMA2"]
-
-    for coord_name in coord_priority:
-        if coord_name in da.coords:
-            coord = da.coords[coord_name]
-            # Check if this coordinate has the same dimension as our vertical dimension
-            if len(coord.dims) == 1 and coord.dims[0] == vertical_dim:
-                vertical_coord = coord_name
-                break
-
-    # If no prioritized coordinate found, fall back to the dimension name
-    if vertical_coord is None:
-        vertical_coord = vertical_dim
+    # Resolve the best 1D coordinate matching the non-time dimension
+    vertical_coord = _find_dim_coord(da, vertical_dim) or vertical_dim
 
     # Set up the plot
-    fig, ax = plt.subplots(figsize=figsize)
+    created_fig = fig is None and ax is None
+    if ax is None:
+        if fig is None:
+            fig, ax = plt.subplots(figsize=figsize)
+        else:
+            ax = fig.gca() if fig.axes else fig.add_subplot(111)
+    elif fig is None:
+        fig = ax.get_figure()
 
     # Determine color scale limits if not provided
     if vmin is None or vmax is None:
         data_finite = da.values[np.isfinite(da.values)]
         if len(data_finite) > 0:
             if vmin is None:
-                vmin = np.percentile(data_finite, 2)
+                vmin = float(np.percentile(data_finite, 2))
             if vmax is None:
-                vmax = np.percentile(data_finite, 98)
+                vmax = float(np.percentile(data_finite, 98))
         else:
-            vmin, vmax = -1, 1
+            vmin, vmax = -1.0, 1.0
+
+    if vmin == vmax:
+        pad = abs(float(vmin)) * 0.1 if vmin != 0 else 1.0
+        vmin = float(vmin) - pad
+        vmax = float(vmax) + pad
 
     # Create 2D contour plot
     im = da.plot.contourf(
@@ -1501,10 +2082,11 @@ def plot_amoc_2d_data(
     if hasattr(im, "colorbar") and im.colorbar is not None:
         # Get label text from data variable attributes
         label_text = da.attrs.get(
-            "long_name", da.attrs.get("standard_name", varname or "Data")
+            "long_name",
+            da.attrs.get("standard_name", varname or da.name or "Data"),
         )
         # Format variable names with Greek characters
-        label_text = format_variable_name_for_plotting(label_text)
+        label_text = format_variable_name_for_plotting(str(label_text))
 
         units = da.attrs.get("units", "")
         if units:
@@ -1565,6 +2147,160 @@ def plot_amoc_2d_data(
     with contextlib.suppress(OSError):
         plt.style.use("amocatlas.mplstyle")
 
-    plt.tight_layout()
+    if created_fig:
+        plt.tight_layout()
 
     return fig, ax
+
+
+def plot_amoc_3d_data(
+    data: xr.Dataset | xr.DataArray,
+    varname: str | None = None,
+    title: str | None = None,
+    ylabel: str | None = None,
+    time_limits: tuple[str | pd.Timestamp, str | pd.Timestamp] | None = None,
+    ylim: tuple[float, float] | None = None,
+    figsize: tuple[float, float] = (12, 6),
+    colormap: str = "RdBu_r",
+    vmin: float | None = None,
+    vmax: float | None = None,
+    reduction: Literal["auto", "mean", "first", "squeeze"] = "auto",
+    reduce_dim: str | None = None,
+    index: int = 0,
+    target_ndim: int | None = None,
+    fig: plt.Figure | None = None,
+    ax: plt.Axes | None = None,
+) -> tuple[plt.Figure, plt.Axes]:
+    """Plot multi-dimensional (3D+) AMOC data by applying documented dimension reduction.
+
+    Reduces extra non-time dimensions via :func:`reduce_variable_for_plotting`
+    and renders the result using :func:`plot_amoc_2d_data` (when reduced to 2D)
+    or :func:`plot_amoc_timeseries` (when reduced to 1D). Any applied dimension
+    reduction is clearly appended to the plot title so the visualization remains
+    transparent.
+
+    Parameters
+    ----------
+    data : xr.Dataset or xr.DataArray
+        Dataset or DataArray containing multi-dimensional data to plot.
+    varname : str, optional
+        Variable name to extract from ``data`` when a Dataset is passed.
+    title : str, optional
+        Base title of the plot. If None, inferred from ``varname`` or the
+        DataArray name. Any applied reduction description is appended in
+        parentheses if not already present.
+    ylabel : str, optional
+        Label for the y-axis. If None, inferred from variable or coordinate
+        attributes.
+    time_limits : tuple of str or pd.Timestamp, optional
+        X-axis time limits (start, end).
+    ylim : tuple of float, optional
+        Y-axis limits (min, max).
+    figsize : tuple of float, default (12, 6)
+        Size of the figure when creating a new figure.
+    colormap : str, default "RdBu_r"
+        Colormap used when rendering a 2D contour plot.
+    vmin : float, optional
+        Minimum value for color scale (2D plots only).
+    vmax : float, optional
+        Maximum value for color scale (2D plots only).
+    reduction : {"auto", "mean", "first", "squeeze"}, default "auto"
+        Dimension reduction strategy passed to :func:`reduce_variable_for_plotting`.
+    reduce_dim : str, optional
+        Specific non-time dimension to reduce first.
+    index : int, default 0
+        Index to select when using ``"first"`` reduction or automatic site
+        selection.
+    target_ndim : int, optional
+        Target number of dimensions after reduction (1 or 2). If None, 3D+
+        arrays default to 2D, while 2D arrays with explicit ``reduction``
+        (``"first"``/``"mean"``) or ``reduce_dim`` default to 1D.
+    fig : matplotlib.figure.Figure, optional
+        Existing figure to plot into. Created if not provided.
+    ax : matplotlib.axes.Axes, optional
+        Existing axes to plot into. Created if not provided.
+
+    Returns
+    -------
+    tuple[plt.Figure, plt.Axes]
+        The matplotlib figure and axes objects.
+
+    Raises
+    ------
+    ValueError
+        If ``varname`` is missing/unknown, no TIME coordinate exists, or the
+        requested reduction cannot be applied to the data dimensions.
+
+    Notes
+    -----
+    Original author: Junhao Chen (@yisuanwang).
+
+    """
+    if isinstance(data, xr.Dataset):
+        if varname is None:
+            raise ValueError("varname must be specified when passing a Dataset")
+        if varname not in data:
+            raise ValueError(f"Variable '{varname}' not found in dataset")
+        da = data[varname]
+    else:
+        da = data
+
+    if target_ndim is None:
+        if da.ndim <= 2 and (reduction in ("first", "mean") or reduce_dim is not None):
+            effective_target = 1
+        else:
+            effective_target = 2
+    else:
+        effective_target = target_ndim
+
+    reduced_da, reduction_label = reduce_variable_for_plotting(
+        da,
+        target_ndim=effective_target,
+        reduction=reduction,
+        reduce_dim=reduce_dim,
+        index=index,
+    )
+
+    base_title = (
+        title if title is not None else (varname or str(da.name or "AMOC 3D Data"))
+    )
+    if reduction_label and reduction_label.lower() not in base_title.lower():
+        plot_title = f"{base_title} ({reduction_label})"
+    else:
+        plot_title = base_title
+
+    if reduced_da.ndim == 2:
+        return plot_amoc_2d_data(
+            reduced_da,
+            title=plot_title,
+            ylabel=ylabel,
+            time_limits=time_limits,
+            ylim=ylim,
+            figsize=figsize,
+            colormap=colormap,
+            vmin=vmin,
+            vmax=vmax,
+            fig=fig,
+            ax=ax,
+        )
+
+    if reduced_da.ndim == 1:
+        series_label = varname or str(reduced_da.name or "Data")
+        return plot_amoc_timeseries(
+            reduced_da,
+            labels=[series_label],
+            title=plot_title,
+            ylabel=ylabel,
+            time_limits=time_limits,
+            ylim=ylim,
+            figsize=figsize,
+            resample_monthly=False,
+            plot_raw=True,
+            fig=fig,
+            ax=ax,
+        )
+
+    raise ValueError(
+        f"Reduced data must be 1D or 2D for plotting, got {reduced_da.ndim}D "
+        f"with dimensions {reduced_da.dims}"
+    )
